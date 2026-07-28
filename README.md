@@ -44,6 +44,13 @@ python -m outreach_skill csv audit-and-correct --input input.csv --output output
 
 Ядро не требует конкретного API. Разрешённый приоритет: пользовательские файлы, авторизованный connector/MCP, web search, ручное подтверждение. Адаптеры и fallback описаны в [references/source-adapters.md](references/source-adapters.md).
 
+```text
+python scripts/runtime/outreach.py capabilities inspect
+python scripts/runtime/outreach.py companies discover --query "synthetic SaaS" --mock-source examples/synthetic/mock-web-source.json
+```
+
+В пустом окружении web search, connector, MCP и API честно отображаются как недоступные. Вторая команда использует только синтетическую локальную фикстуру и не выполняет сетевой запрос; она показывает формат evidence-first discovery.
+
 ## Безопасная настройка и dry-run
 
 Не сохраняйте ключи, cookies или реальные базы в репозитории. `dry-run` не вызывает sending/write adapters и не меняет внешние системы. Правила evidence, suppression и `SEND_READY` находятся в [references/safety-and-review.md](references/safety-and-review.md).

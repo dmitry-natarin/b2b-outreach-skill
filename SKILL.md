@@ -39,4 +39,6 @@ Use the best available permitted source in this order: user-provided files, auth
 - Safe source configuration: [config.example.json](config.example.json).
 - Synthetic ICP and offer examples: [examples/synthetic](examples/synthetic).
 
+Inspect host bridges with `python scripts/runtime/outreach.py capabilities inspect`. The fixture-only `companies discover --mock-source` route demonstrates discovery without a network request; follow [references/source-adapters.md](references/source-adapters.md) for evidence and fallback rules.
+
 Use the Python runtime when it is available for validation, CSV operations, and QA. If it is unavailable, explain the limitation and keep outputs structured for manual review.

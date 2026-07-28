@@ -1,0 +1,20 @@
+{
+  "adapter_id": "synthetic-web-fixture",
+  "capability": "web_search",
+  "responses": {
+    "synthetic SaaS": {
+      "status": "SUCCESS",
+      "documents": [
+        {
+          "locator": "https://synthetic-saas.example.test/about",
+          "excerpt": "Synthetic SaaS Fixture publishes a product overview for test use.",
+          "values": {
+            "company_name": "Synthetic SaaS Fixture",
+            "domain": "synthetic-saas.example.test"
+          },
+          "published_at": "2026-01-15T00:00:00+00:00"
+        }
+      ]
+    }
+  }
+}

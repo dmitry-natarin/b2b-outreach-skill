@@ -2,10 +2,16 @@
   "schema_version": "1.0.0-draft",
   "output_root": "./outputs",
   "source_policy": {
-    "enabled_adapters": ["provided-file", "web-search", "manual"],
+    "enabled_adapters": ["provided-file", "web-search-host-bridge", "manual"],
     "allow_external_api": false,
     "allow_sending": false,
-    "require_suppression_check": true
+    "require_suppression_check": true,
+    "allow_multiple_lpr_sends": false,
+    "source_registry": [
+      {"id": "provided-file", "capability": "provided_file", "enabled": true, "auth_mode": "none", "priority": 1, "cost_per_call": 0, "max_calls": null, "reliability": 0.9, "fallback_ids": []},
+      {"id": "web-search-host-bridge", "capability": "web_search", "enabled": false, "auth_mode": "host-bridge", "priority": 10, "cost_per_call": 0, "max_calls": 100, "reliability": 0.5, "fallback_ids": ["manual"]},
+      {"id": "manual", "capability": "manual", "enabled": true, "auth_mode": "none", "priority": 100, "cost_per_call": 0, "max_calls": null, "reliability": 1, "fallback_ids": []}
+    ]
   },
   "scoring": {
     "config_version": "scoring-1",
