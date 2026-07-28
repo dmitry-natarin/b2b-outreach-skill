@@ -40,6 +40,7 @@ Use the best available permitted source in this order: user-provided files, auth
 - Safe source configuration: [config.example.json](config.example.json).
 - Synthetic ICP and offer examples: [examples/synthetic](examples/synthetic).
 - Personalization and template rules: [references/personalization-and-templates.md](references/personalization-and-templates.md).
+- Local pipeline and package verification: [docs/development.md](docs/development.md).
 
 Inspect host bridges with `python scripts/runtime/outreach.py capabilities inspect`. The fixture-only `companies discover --mock-source` route demonstrates discovery without a network request; follow [references/source-adapters.md](references/source-adapters.md) for evidence and fallback rules.
 

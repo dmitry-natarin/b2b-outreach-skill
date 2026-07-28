@@ -19,6 +19,8 @@ REQUIRED_FILES = (
     "references/statuses.md",
     "references/personalization-and-templates.md",
     "assets/csv-templates/canonical-columns.json",
+    "docs/development.md",
+    "scripts/dev/build_package.py",
 )
 
 

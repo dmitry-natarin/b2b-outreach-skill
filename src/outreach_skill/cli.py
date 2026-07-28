@@ -12,6 +12,7 @@ from .enrichment import discover_companies
 from .evidence import EvidenceLedger
 from .personalization import collect_candidates, rank_candidates
 from .profiles import prepare_icp, prepare_offer
+from .pipeline import PipelineError, dry_run, run_full
 from .sources import AdapterReply, MockAdapter, SourceDocument, SourceRegistration, SourceRegistry, SourceRunner, SourceStatus
 from .templates import generate_sequence, validate_template
 
@@ -128,6 +129,26 @@ def _profile_check_command(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _pipeline_full_command(arguments: argparse.Namespace) -> int:
+    try:
+        result = run_full(Path(arguments.config), Path(arguments.output), Path(arguments.output_root) if arguments.output_root else None)
+    except PipelineError as error:
+        print(json.dumps({"status": "FAILED", "code": error.code, "message": str(error)}))
+        return 2
+    print(json.dumps({"status": result.report["status"], "resumed": result.resumed, "output": str(result.output_dir), "report": result.report}, ensure_ascii=False))
+    return 0
+
+
+def _dry_run_command(arguments: argparse.Namespace) -> int:
+    try:
+        result = dry_run(Path(arguments.config))
+    except PipelineError as error:
+        print(json.dumps({"status": "FAILED", "code": error.code, "message": str(error)}))
+        return 2
+    print(json.dumps(result.report, ensure_ascii=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="outreach-skill", description="Evidence-first B2B outreach runtime")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -173,6 +194,16 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--template", required=True)
     generate.add_argument("--personalization", required=True)
     generate.set_defaults(handler=_sequence_generate_command)
+    pipeline_group = groups.add_parser("pipeline", help="Checkpointed local pipeline modes")
+    pipeline_actions = pipeline_group.add_subparsers(dest="action", required=True)
+    full = pipeline_actions.add_parser("full", help="Run the no-send pipeline from one JSON config")
+    full.add_argument("--config", required=True)
+    full.add_argument("--output", required=True)
+    full.add_argument("--output-root")
+    full.set_defaults(handler=_pipeline_full_command)
+    dry = groups.add_parser("dry-run", help="Plan a pipeline without writes or external actions")
+    dry.add_argument("--config", required=True)
+    dry.set_defaults(handler=_dry_run_command)
     return parser
 
 

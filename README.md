@@ -14,7 +14,7 @@ Skill не отправляет письма, не пишет в CRM и не о�
 python -m pip install -e ".[test]"
 ```
 
-Конечный переносимый ZIP будет собираться из runtime allowlist; он не включает tests, документацию разработки, логи, входные данные или секреты.
+Переносимый ZIP собирается из runtime allowlist; он не включает tests, документацию разработки, логи, входные данные или секреты. Инструкция и команда сборки: [docs/development.md](docs/development.md).
 
 ## Быстрый старт
 
@@ -72,6 +72,8 @@ python scripts/runtime/outreach.py sequence generate --record record.json --temp
 ## Форматы и тесты
 
 Контракты данных находятся в [schemas/outreach-contracts.schema.json](schemas/outreach-contracts.schema.json); канонические CSV-поля — в [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json). Одна команда тестов приведена выше.
+
+Для сквозного запуска создайте JSON с `icp`, `offer`, `record`, `facts` и опциональным `template`; затем используйте `dry-run` или `pipeline full`. Pipeline создаёт `outreach_sequences.csv`, `manual_review.csv`, отчёт и безопасный checkpoint, но никогда не отправляет письма.
 
 ## Известные ограничения
 
