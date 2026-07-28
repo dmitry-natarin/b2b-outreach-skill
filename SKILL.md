@@ -11,6 +11,7 @@ Use this Skill to prepare reviewable outreach records. It produces data and draf
 
 1. Identify the requested mode: `icp`, `offer`, `companies`, `csv`, `contacts`, `personalization`, `templates`, `sequence`, `pipeline`, or `dry-run`.
 2. Read [references/workflows.md](references/workflows.md) for the selected mode and [references/safety-and-review.md](references/safety-and-review.md) before processing data.
+   For CSV audit or deduplication, also read [references/csv-audit.md](references/csv-audit.md).
 3. Detect available file, Python, web, connector, MCP, and API capabilities. Read [references/source-adapters.md](references/source-adapters.md) before selecting a source.
 4. Use uploaded normalized ICP/offer when valid. Otherwise recover a draft from supplied material or ask only questions that block the mode.
 5. Preserve inputs. Write only to a new approved output folder.

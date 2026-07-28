@@ -26,7 +26,13 @@ python -m pip install -e ".[test]"
 python -m unittest discover -s tests -v
 ```
 
-Текущий этап содержит структуру и контракты. Исполняемые режимы CSV/pipeline будут добавлены в следующих этапах; документация не заявляет их доступность раньше реализации.
+4. Проверьте и дедуплицируйте CSV в новую output-папку:
+
+```text
+python -m outreach_skill csv audit-and-correct --input input.csv --output outputs/audit-001 --suppression suppression.csv
+```
+
+Команда создаёт `corrected_master.csv`, `verification_report.csv`, `manual_review.csv` и checkpoint. Она не изменяет входной CSV и не выполняет внешних действий.
 
 ## Режимы
 
