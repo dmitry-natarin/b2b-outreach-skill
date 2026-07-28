@@ -18,7 +18,7 @@ If the user provides a valid `RunConfig`, validate it before lookup, enrichment,
 
 The user may reply **«использовать значения по умолчанию»**. Resolve this to `FULL_PIPELINE`, target 50, overfetch 1.20, `RU`/`ru`, automatic permitted sources, standard templates, and the schema-valid built-in Polza Agency ICP/offer. Do not repeat values already present in the user request or files. If a selected profile is unavailable or invalid, return one block of only the missing critical facts; never invent the profile.
 
-For `FULL_PIPELINE`, target means fully verified records, not discovered candidates. Plan at least `ceil(target × 1.20)` new candidates after deduplication; do not report success below the target. A future iteration continues only through permitted sources and retains `TARGET_NOT_REACHED` honestly when they are exhausted.
+For `FULL_PIPELINE`, target means fully verified records, not discovered candidates. Plan at least `ceil(target × 1.20)` new candidates after deduplication; do not report success below the target. Apply the strict target gate (company, website, country/language, ICP, segment, LPR, personal verified email, evidence, personalization, QA, and suppression) before incrementing `verified_count`. Continue with a new permitted candidate pack for any deficit; retain `TARGET_NOT_REACHED`, its exact deficit, reasons, and manual-review sidecar when sources or limits are exhausted. Never count `LIKELY`, `CATCH_ALL`, `UNKNOWN`, `PROBABLE`, `CONFLICT`, `MANUAL_REVIEW`, `INSUFFICIENT_EVIDENCE`, or role email.
 
 ## Route the request
 

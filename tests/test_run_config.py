@@ -60,16 +60,16 @@ class RunConfigTests(unittest.TestCase):
                 dry_run(path)
         self.assertEqual(context.exception.code, "INVALID_RUN_CONFIG")
 
-    def test_valid_campaign_config_does_not_create_output_before_s11_target_loop(self) -> None:
+    def test_valid_campaign_config_reports_target_not_reached_without_candidates(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             path = directory / "run-config.json"
             output = directory / "output"
             path.write_text(json.dumps(default_run_config()), encoding="utf-8")
-            with self.assertRaises(PipelineError) as context:
-                run_full(path, output, directory)
-            self.assertEqual(context.exception.code, "TARGET_LOOP_NOT_IMPLEMENTED")
-            self.assertFalse(output.exists())
+            result = run_full(path, output, directory)
+            self.assertEqual(result.report["status"], "TARGET_NOT_REACHED")
+            self.assertEqual(result.report["target_progress"]["deficit"], 50)
+            self.assertTrue(output.exists())
 
 
 if __name__ == "__main__":

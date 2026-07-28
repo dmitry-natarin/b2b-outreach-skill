@@ -417,7 +417,7 @@ agent intake / run-config file
 
 ### 16.4 Границы этапов
 
-S09 добавил формальные schema-контракты и traceability. S10 реализовал intake/default resolution, встроенные package-data profiles, неинтерактивный `run-config` CLI и no-write validation via `dry-run`. Target loop/gate относится к S11, пользовательский экспорт и полная регрессия — к S12. Новый ZIP выпускается только после S13.
+S09 добавил формальные schema-контракты и traceability. S10 реализовал intake/default resolution, встроенные package-data profiles, неинтерактивный `run-config` CLI и no-write validation via `dry-run`. S11 реализовал target loop/gate и технические checkpoints. Пользовательский экспорт и полная регрессия относятся к S12. Новый ZIP выпускается только после S13.
 
 ### 16.5 Ручная трассировка новых сценариев
 
@@ -436,6 +436,13 @@ Default run:
 2. Если gate прошли 5, `deficit=2`; следующая итерация планирует минимум `ceil(2 × 1.20) = 3` новых кандидата.
 3. Если две дополнительные строки прошли gate, статус становится `TARGET_REACHED`.
 4. Если стратегии или разрешённые limits исчерпаны при 6 строках, результат — `TARGET_NOT_REACHED`, `deficit=1`, с причиной остановки; `target_companies.csv` не маскирует дефицит как успешный run.
+
+### 16.6 Реализация S11
+
+- `pipeline.py` исполняет `RunConfig` как batch loop с UUIDv5 run ID, checkpoint и идемпотентным resume. Опциональные `candidate_batches` представляют уже обнаруженные разрешённые пакеты; в production их заполняют source adapters следующих этапов.
+- Первый пакет планируется как `ceil(target × ratio)`. Для следующих пакетов planner берёт максимум из `ceil(deficit × ratio)` и объёма, который компенсирует наблюдаемый yield.
+- `safety.evaluate_target_gate` — едиственная функция, увеличивающая verified count. Она требует 11 `PASS` и исключает role email и все неопределённые/конфликтные статусы email.
+- Runtime сохраняет `target_progress.json`, `iteration_results.jsonl`, `verification_gate_results.jsonl`, `manual_review.csv` и `pipeline_report.json`. При нехватке кандидатов или возможностей он возвращает `TARGET_NOT_REACHED` с точным дефицитом, а не успешный статус.
 
 ## 17. Git и release-аудит S09
 

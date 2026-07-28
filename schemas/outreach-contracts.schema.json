@@ -206,6 +206,11 @@
           },
           "additionalProperties": false
         },
+        "candidate_batches": {
+          "type": "array",
+          "description": "Optional already-discovered candidate packs. Each candidate must still pass the verification gate.",
+          "items": {"type": "array", "items": {"type": "object"}}
+        },
         "dry_run": {"type": "boolean", "default": false}
       },
       "additionalProperties": false
@@ -236,9 +241,11 @@
         "discovered_candidates": {"type": "integer", "minimum": 0},
         "new_candidates_after_deduplication": {"type": "integer", "minimum": 0},
         "candidates_considered": {"type": "integer", "minimum": 0},
+        "duplicate_candidates": {"type": "integer", "minimum": 0},
         "verified_added": {"type": "integer", "minimum": 0},
         "verified_total": {"type": "integer", "minimum": 0},
         "deficit_after_iteration": {"type": "integer", "minimum": 0},
+        "yield": {"type": "number", "minimum": 0, "maximum": 1},
         "strategies_used": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
         "exhausted_strategies": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
         "stop_reason": {"type": ["string", "null"], "enum": [null, "TARGET_REACHED", "STRATEGIES_EXHAUSTED", "STOP_LIMIT_REACHED", "CAPABILITY_UNAVAILABLE", "USER_CANCELLED", "ERROR"]},

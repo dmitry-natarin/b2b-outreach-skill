@@ -16,7 +16,7 @@
 | `personalization collect/rank/generate` | records, offer, evidence | candidates/ranking/text | `INSUFFICIENT_EVIDENCE` |
 | `templates list/load/create/validate` | template or requirements | template/report | `TEMPLATE_INVALID` |
 | `sequence generate` | validated record + template | three-email sequence | `SEQUENCE_QA_FAILED` |
-| `pipeline full` | run config | stage checkpoints + exports | required stage failure |
+| `pipeline full` | RunConfig, including optional pre-discovered `candidate_batches` | `TargetProgress`, JSONL gate/iteration checkpoints, review sidecar | `TARGET_NOT_REACHED` when the verified target cannot be reached |
 | `dry-run` | any run plan | plan + diagnostics | invalid configuration |
 
 ## Required gates
@@ -47,3 +47,9 @@
 | `dry-run` | `python scripts/runtime/outreach.py dry-run --config pipeline.json` |
 
 `contacts enrich` без подключённого host adapter возвращает `NOT_VERIFIED`; это корректный fallback, а не пустой успешный поиск. В режимах `create/update` агентский слой восстанавливает draft из сырого текста, а Python runtime валидирует полученный JSON и возвращает только критические вопросы.
+
+## Target loop for `FULL_PIPELINE`
+
+Первый плановый пакет равен `ceil(target_verified_companies × initial_overfetch_ratio)`. Каждая запись проходит строгий gate: компания, сайт, country/language, ICP, segment, LPR, личный подтверждённый email, evidence, personalization, QA и suppression. Только все `PASS` увеличивают `verified_count`; role email и статусы `LIKELY`, `CATCH_ALL`, `UNKNOWN`, `PROBABLE`, `CONFLICT`, `MANUAL_REVIEW`, `INSUFFICIENT_EVIDENCE` никогда не засчитываются.
+
+После каждой итерации runtime сохраняет verified/deficit/candidate/rejected/manual-review counts и yield. При дефиците следующий пакет планируется не меньше `ceil(deficit × ratio)` и увеличивается с учётом наблюдаемого отсева. Повторный запуск с тем же config и checkpoint идемпотентен. Если пакеты, разрешённые стратегии или лимиты исчерпаны, статус строго `TARGET_NOT_REACHED`; в отчёте остаются deficit, причина и `manual_review.csv`.

@@ -29,7 +29,9 @@ RUN_CONFIG_FIELDS = frozenset({
     "schema_version", "id", "mode", "target_verified_companies", "initial_overfetch_ratio",
     "country", "company_language", "email_language", "report_language", "segments", "sources",
     "icp", "offer", "input_csv", "suppression_list", "templates", "stop_limits", "output", "dry_run",
+    "candidate_batches",
 })
+RUN_CONFIG_REQUIRED_FIELDS = RUN_CONFIG_FIELDS.difference({"candidate_batches"})
 LANGUAGE = re.compile(r"^[a-z]{2}(?:-[A-Z]{2})?$")
 COUNTRY = re.compile(r"^[A-Z]{2}$")
 
@@ -64,12 +66,13 @@ def default_run_config() -> dict[str, object]:
         "templates": {"mode": "STANDARD", "template_id": "template-standard-review-1", "path": None},
         "stop_limits": {"max_iterations": None, "max_candidates_considered": None, "max_source_calls": None},
         "output": {"root": "./outputs", "format": "CSV"},
+        "candidate_batches": [],
         "dry_run": False,
     }
 
 
 def is_run_config(value: object) -> bool:
-    return isinstance(value, dict) and RUN_CONFIG_FIELDS.issubset(value)
+    return isinstance(value, dict) and RUN_CONFIG_REQUIRED_FIELDS.issubset(value)
 
 
 def looks_like_run_config(value: object) -> bool:
@@ -104,7 +107,7 @@ def validate_run_config(value: object) -> dict[str, object]:
     """Validate all configuration before a source call or user-output write."""
     if not isinstance(value, dict):
         raise RunConfigError("INVALID_RUN_CONFIG", "RunConfig must be a JSON object.")
-    missing = RUN_CONFIG_FIELDS.difference(value)
+    missing = RUN_CONFIG_REQUIRED_FIELDS.difference(value)
     extra = set(value).difference(RUN_CONFIG_FIELDS)
     if missing or extra:
         detail = []
@@ -114,6 +117,7 @@ def validate_run_config(value: object) -> dict[str, object]:
             detail.append(f"unexpected: {', '.join(sorted(extra))}")
         raise RunConfigError("INVALID_RUN_CONFIG", "; ".join(detail))
     config = copy.deepcopy(value)
+    config.setdefault("candidate_batches", [])
     _require(config, "schema_version", isinstance(config["schema_version"], str) and bool(config["schema_version"]), "must be a string")
     _require(config, "id", isinstance(config["id"], str) and len(config["id"]) >= 3, "must be at least 3 characters")
     _require(config, "mode", config["mode"] in MODES, "is unsupported")
@@ -153,6 +157,9 @@ def validate_run_config(value: object) -> dict[str, object]:
     _require(output, "output.root", isinstance(output["root"], str) and bool(output["root"].strip()), "must be a non-empty path")
     _require(output, "output.format", output["format"] in {"CSV", "XLSX"}, "must be CSV or XLSX")
     _require(config, "dry_run", isinstance(config["dry_run"], bool), "must be boolean")
+    batches = config["candidate_batches"]
+    _require(config, "candidate_batches", isinstance(batches, list) and all(isinstance(batch, list) and all(isinstance(record, dict) for record in batch) for batch in batches),
+             "must be an array of candidate-record batches")
     return config
 
 
