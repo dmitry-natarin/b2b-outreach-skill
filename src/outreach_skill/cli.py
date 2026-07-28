@@ -10,9 +10,11 @@ from .capabilities import detect_capabilities
 from .csv_audit import CsvAuditError, audit_csv
 from .enrichment import discover_companies, enrich_record
 from .evidence import EvidenceLedger
+from .intake import DEFAULTS_REPLY, startup_intake
 from .personalization import collect_candidates, generate_personalization, rank_candidates
 from .profiles import prepare_icp, prepare_offer
 from .pipeline import PipelineError, dry_run, run_full
+from .run_config import RunConfigError, default_run_config, load_run_config, resolve_run_config
 from .sources import AdapterReply, MockAdapter, SourceDocument, SourceRegistration, SourceRegistry, SourceRunner, SourceStatus
 from .templates import create_template, generate_sequence, standard_template, validate_template
 
@@ -48,6 +50,40 @@ def _add_audit_arguments(parser: argparse.ArgumentParser) -> None:
 
 def _capabilities_command(arguments: argparse.Namespace) -> int:
     print(json.dumps({"status": "COMPLETED", **detect_capabilities().as_dict()}, sort_keys=True))
+    return 0
+
+
+def _run_config_defaults_command(arguments: argparse.Namespace) -> int:
+    print(json.dumps({"status": "COMPLETED", "reply_phrase": DEFAULTS_REPLY, "run_config": default_run_config()}, ensure_ascii=False))
+    return 0
+
+
+def _run_config_intake_command(arguments: argparse.Namespace) -> int:
+    known: dict[str, object] = {}
+    if arguments.known:
+        try:
+            loaded = _load_json(arguments.known)
+            if not isinstance(loaded, dict):
+                raise ValueError("Known values must be a JSON object.")
+            known = loaded
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            print(json.dumps({"status": "FAILED", "code": "INVALID_INTAKE_CONTEXT", "message": str(error)}))
+            return 2
+    print(json.dumps({"status": "INTAKE_REQUIRED", "prompt": startup_intake(known)}, ensure_ascii=False))
+    return 0
+
+
+def _run_config_validate_command(arguments: argparse.Namespace) -> int:
+    path = Path(arguments.config)
+    try:
+        config = load_run_config(path)
+        resolved = resolve_run_config(config, base_dir=path.parent)
+    except RunConfigError as error:
+        print(json.dumps({"status": "FAILED", "code": error.code, "message": str(error)}, ensure_ascii=False))
+        return 2
+    print(json.dumps({"status": "VALID", "run_config": resolved.config,
+                      "profiles": {"icp": {"id": resolved.icp["id"], "source": resolved.icp_source},
+                                   "offer": {"id": resolved.offer["id"], "source": resolved.offer_source}}}, ensure_ascii=False))
     return 0
 
 
@@ -185,6 +221,16 @@ def _dry_run_command(arguments: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="outreach-skill", description="Evidence-first B2B outreach runtime")
     groups = parser.add_subparsers(dest="group", required=True)
+    run_config_group = groups.add_parser("run-config", help="Generate, validate, or request one complete campaign RunConfig")
+    run_config_actions = run_config_group.add_subparsers(dest="action", required=True)
+    defaults = run_config_actions.add_parser("defaults", help="Print the complete default RunConfig")
+    defaults.set_defaults(handler=_run_config_defaults_command)
+    intake = run_config_actions.add_parser("intake", help="Print one consolidated agent-facing intake block")
+    intake.add_argument("--known", help="Optional JSON object with values already supplied by the user")
+    intake.set_defaults(handler=_run_config_intake_command)
+    validate_run_config = run_config_actions.add_parser("validate", help="Validate a RunConfig and resolve its profiles without external actions")
+    validate_run_config.add_argument("--config", required=True)
+    validate_run_config.set_defaults(handler=_run_config_validate_command)
     capability_group = groups.add_parser("capabilities", help="Inspect explicitly available host bridges")
     capability_actions = capability_group.add_subparsers(dest="action", required=True)
     inspect_capabilities = capability_actions.add_parser("inspect", help="Report conservative capability detection")

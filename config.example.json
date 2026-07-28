@@ -21,5 +21,19 @@
   "freshness": {
     "config_version": "freshness-1",
     "default_max_age_days": 180
+  },
+  "campaign_defaults": {
+    "run_config_command": "python -m outreach_skill run-config defaults",
+    "mode": "FULL_PIPELINE",
+    "target_verified_companies": 50,
+    "initial_overfetch_ratio": 1.2,
+    "country": "RU",
+    "company_language": "ru",
+    "email_language": "ru",
+    "report_language": "ru",
+    "source_mode": "AUTOMATIC",
+    "template_mode": "STANDARD",
+    "builtin_icp_id": "icp-polza-agency-default",
+    "builtin_offer_id": "offer-polza-agency-default"
   }
 }

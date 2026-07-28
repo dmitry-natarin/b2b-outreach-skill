@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.1.0-draft",
+  "id": "icp-polza-agency-default",
+  "created_at": "2026-07-29T00:00:00Z",
+  "updated_at": "2026-07-29T00:00:00Z",
+  "version": 1,
+  "name": "Polza Agency: B2B outreach ICP",
+  "geography": [
+    {"country": "RU", "region": null, "city": null, "include": true}
+  ],
+  "industries": {
+    "priority": ["Заказная разработка", "AI-автоматизация", "IT-интеграция", "B2B SaaS", "Маркетинговые услуги", "Рекрутинг", "Консалтинг", "Информационная безопасность", "Корпоративное обучение"],
+    "acceptable": ["B2B-услуги", "Технологические продукты", "Производственные и сервисные B2B-компании"],
+    "excluded": ["Преимущественно B2C", "Неподтверждённый продукт", "Сомнительные или юридически рискованные услуги"]
+  },
+  "company_size": {
+    "employee_min": null,
+    "employee_max": null,
+    "revenue_min": null,
+    "revenue_max": null,
+    "currency": null
+  },
+  "business_models": ["B2B"],
+  "sales_models": ["Прямые B2B-продажи", "Продажи через коммерческие диалоги"],
+  "firmographic_criteria": [
+    {"field": "business_model", "operator": "EQ", "value": "B2B", "weight": 1, "required": true, "rationale": "Профиль предназначен для компаний, продающих продукт или услугу другим компаниям."},
+    {"field": "product_value_confirmed", "operator": "EQ", "value": true, "weight": 1, "required": true, "rationale": "У клиента должен быть действующий продукт или услуга с подтверждённой ценностью."}
+  ],
+  "technographic_criteria": [],
+  "behavioral_criteria": [
+    {"field": "growth_or_outbound_need", "operator": "EXISTS", "value": true, "weight": 1, "required": false, "rationale": "Приоритетны компании, которым нужен поток новых B2B-диалогов или проверка сегмента."},
+    {"field": "reply_handling_capacity", "operator": "EQ", "value": true, "weight": 1, "required": true, "rationale": "Компания должна иметь ресурс для обработки заинтересованных ответов и встреч."}
+  ],
+  "target_roles": [
+    {"titles": ["Founder", "Основатель", "CEO", "Генеральный директор"], "functions": ["Executive", "Founder"], "seniority": ["Founder", "C-Level"], "priority": 1, "fallback_condition": null},
+    {"titles": ["Commercial Director", "Коммерческий директор", "Head of Sales", "Руководитель отдела продаж"], "functions": ["Sales"], "seniority": ["Director", "Head"], "priority": 2, "fallback_condition": "Нет подтверждённого основателя или CEO."},
+    {"titles": ["CMO", "Директор по маркетингу", "Head of Growth"], "functions": ["Marketing", "Growth"], "seniority": ["C-Level", "Director", "Head"], "priority": 3, "fallback_condition": "Нет подтверждённого лидера продаж."}
+  ],
+  "fallback_roles": [],
+  "required_signals": ["Определяемая аудитория потенциальных B2B-покупателей", "Готовность обрабатывать ответы и проводить встречи"],
+  "positive_triggers": ["Выход на новый рынок или отрасль", "Запуск нового продукта", "Найм менеджеров по продажам", "Недостаток входящих заявок", "Проверка коммерческой гипотезы", "Слабая работа текущего холодного аутрича"],
+  "hard_exclusions": ["Преимущественно массовый B2C-рынок", "Нет работающего продукта или подтверждённой ценности", "Невозможно определить целевые компании", "Нет ресурса для обработки ответов", "Ожидание гарантированного количества сделок", "Спам, сомнительные услуги или высокие юридические и репутационные риски"],
+  "scoring": {"config_version": "scoring-1", "fit_threshold": 0.7, "trigger_threshold": 0.5},
+  "source_material_ids": ["source-polza-agency-profile-20260729"],
+  "status": "VALID"
+}

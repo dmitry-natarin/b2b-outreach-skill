@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .personalization import collect_candidates, generate_personalization, rank_candidates
 from .profiles import prepare_icp, prepare_offer
+from .run_config import RunConfigError, looks_like_run_config, resolve_run_config
 from .safety import evaluate_send_ready
 from .templates import SEQUENCE_COLUMNS, generate_sequence, standard_template, validate_template
 
@@ -44,6 +45,27 @@ def _read_config(path: Path) -> tuple[dict[str, object], str]:
 
 def dry_run(config_path: Path) -> PipelineResult:
     config, config_hash = _read_config(config_path)
+    if looks_like_run_config(config):
+        try:
+            resolved = resolve_run_config(config, base_dir=config_path.parent)
+        except RunConfigError as error:
+            raise PipelineError(error.code, str(error)) from error
+        campaign = {
+            "mode": resolved.config["mode"],
+            "target_verified_companies": resolved.config["target_verified_companies"],
+            "initial_overfetch_ratio": resolved.config["initial_overfetch_ratio"],
+            "country": resolved.config["country"],
+            "company_language": resolved.config["company_language"],
+            "email_language": resolved.config["email_language"],
+            "report_language": resolved.config["report_language"],
+            "segments": resolved.config["segments"],
+        }
+        return PipelineResult(None, {
+            "status": "DRY_RUN", "config_sha256": config_hash, "campaign": campaign,
+            "profiles": {"icp": {"id": resolved.icp["id"], "source": resolved.icp_source},
+                         "offer": {"id": resolved.offer["id"], "source": resolved.offer_source}},
+            "external_actions": [], "write_actions": [], "diagnostics": [],
+        })
     record = config.get("record")
     facts = config.get("facts", [])
     diagnostics: list[str] = []
@@ -94,6 +116,12 @@ def _review_csv_text(rows: list[dict[str, str]]) -> str:
 
 def run_full(config_path: Path, output_dir: Path, output_root: Path | None = None) -> PipelineResult:
     config, config_hash = _read_config(config_path)
+    if looks_like_run_config(config):
+        try:
+            resolve_run_config(config, base_dir=config_path.parent)
+        except RunConfigError as error:
+            raise PipelineError(error.code, str(error)) from error
+        raise PipelineError("TARGET_LOOP_NOT_IMPLEMENTED", "RunConfig is valid, but iterative target execution is delivered in S11.")
     target = _safe_output(config_path, output_dir, output_root)
     run_id = f"pipeline_{uuid.uuid5(uuid.NAMESPACE_URL, config_hash)}"
     checkpoint = target / ".pipeline_checkpoint.json"

@@ -9,6 +9,7 @@ class CliModeTests(unittest.TestCase):
     def test_all_documented_modes_parse(self) -> None:
         parser = build_parser()
         commands = (
+            ["run-config", "defaults"], ["run-config", "intake"], ["run-config", "intake", "--known", "known.json"], ["run-config", "validate", "--config", "run-config.json"],
             ["icp", "use", "--input", "fixture.json"], ["icp", "create", "--input", "fixture.json"], ["icp", "update", "--input", "fixture.json"],
             ["offer", "use", "--input", "fixture.json"], ["offer", "create", "--input", "fixture.json"], ["offer", "update", "--input", "fixture.json"],
             ["companies", "discover", "--query", "fixture", "--mock-source", "fixture.json"],

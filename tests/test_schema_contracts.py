@@ -9,15 +9,17 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "outreach-contracts.schema.json"
-EXAMPLES = {
-    "ICP": ROOT / "examples" / "synthetic" / "icp.json",
-    "Offer": ROOT / "examples" / "synthetic" / "offer.json",
-    "EmailTemplate": ROOT / "examples" / "synthetic" / "template-standard.json",
-    "RunConfig": ROOT / "examples" / "synthetic" / "run-config-defaults.json",
-    "TargetProgress": ROOT / "examples" / "synthetic" / "target-progress.json",
-    "IterationResult": ROOT / "examples" / "synthetic" / "iteration-result.json",
-    "VerificationGateResult": ROOT / "examples" / "synthetic" / "verification-gate-pass.json",
-}
+EXAMPLES = (
+    ("ICP", ROOT / "examples" / "synthetic" / "icp.json"),
+    ("Offer", ROOT / "examples" / "synthetic" / "offer.json"),
+    ("EmailTemplate", ROOT / "examples" / "synthetic" / "template-standard.json"),
+    ("RunConfig", ROOT / "examples" / "synthetic" / "run-config-defaults.json"),
+    ("TargetProgress", ROOT / "examples" / "synthetic" / "target-progress.json"),
+    ("IterationResult", ROOT / "examples" / "synthetic" / "iteration-result.json"),
+    ("VerificationGateResult", ROOT / "examples" / "synthetic" / "verification-gate-pass.json"),
+    ("ICP", ROOT / "src" / "outreach_skill" / "data" / "polza-agency-icp.json"),
+    ("Offer", ROOT / "src" / "outreach_skill" / "data" / "polza-agency-offer.json"),
+)
 REQUIRED_DEFINITIONS = {
     "ICP", "Offer", "Company", "Person", "EmailAddress", "Evidence", "Trigger",
     "PersonalizationCandidate", "Personalization", "EmailTemplate", "EmailSequence",
@@ -39,7 +41,7 @@ class SchemaContractTests(unittest.TestCase):
         self.assertTrue(REQUIRED_DEFINITIONS.issubset(self.schema["$defs"]))
 
     def test_synthetic_examples_validate(self) -> None:
-        for definition, path in EXAMPLES.items():
+        for definition, path in EXAMPLES:
             with self.subTest(definition=definition), path.open(encoding="utf-8") as example_file:
                 example = json.load(example_file)
                 wrapper = {
@@ -50,7 +52,8 @@ class SchemaContractTests(unittest.TestCase):
                 Draft202012Validator(wrapper).validate(example)
 
     def test_target_gate_rejects_any_failed_check_when_eligible(self) -> None:
-        example = json.loads(EXAMPLES["VerificationGateResult"].read_text(encoding="utf-8"))
+        path = next(path for definition, path in EXAMPLES if definition == "VerificationGateResult")
+        example = json.loads(path.read_text(encoding="utf-8"))
         example["checks"]["personal_email"] = "FAIL"
         wrapper = {
             "$schema": self.schema["$schema"],

@@ -19,14 +19,28 @@ python -m pip install -e ".[test]"
 ## Быстрый старт
 
 1. Скопируйте `config.example.json` в локальный runtime-config вне Git и включите только доступные источники.
-2. Изучите синтетические [ICP](examples/synthetic/icp.json) и [offer](examples/synthetic/offer.json).
-3. Проверьте контракты:
+2. Сформируйте полный безопасный `RunConfig` со значениями по умолчанию:
+
+```text
+python -m outreach_skill run-config defaults
+```
+
+3. Сохраните вывод вне Git как `run-config.json` и проверьте его без внешних действий:
+
+```text
+python -m outreach_skill run-config validate --config run-config.json
+python -m outreach_skill dry-run --config run-config.json
+```
+
+Defaults используют `FULL_PIPELINE`, target 50, запас 1.20, `RU`/`ru`, доступные источники, стандартный шаблон и встроенные нормализованные профили Polza Agency. Валидный загруженный ICP или offer имеет приоритет над встроенным.
+
+4. Проверьте контракты:
 
 ```text
 python -m unittest discover -s tests -v
 ```
 
-4. Проверьте и дедуплицируйте CSV в новую output-папку:
+5. Проверьте и дедуплицируйте CSV в новую output-папку:
 
 ```text
 python -m outreach_skill csv audit-and-correct --input input.csv --output outputs/audit-001 --suppression suppression.csv
@@ -36,7 +50,7 @@ python -m outreach_skill csv audit-and-correct --input input.csv --output output
 
 ## Режимы
 
-Предусмотрены: `icp use/create/update`, `offer use/create/update`, `companies discover/deduplicate`, `csv audit-and-correct`, `contacts enrich`, `personalization collect/rank/generate`, `templates list/load/create/validate`, `sequence generate`, `pipeline full` и `dry-run`.
+Предусмотрены: `run-config intake/defaults/validate`, `icp use/create/update`, `offer use/create/update`, `companies discover/deduplicate`, `csv audit-and-correct`, `contacts enrich`, `personalization collect/rank/generate`, `templates list/load/create/validate`, `sequence generate`, `pipeline full` и `dry-run`.
 
 Входы, выходы и ошибки определены в [references/workflows.md](references/workflows.md). Канонический обменный формат — JSON/JSONL; CSV используется для импорта и экспорта.
 
@@ -69,16 +83,33 @@ python scripts/runtime/outreach.py sequence generate --record record.json --temp
 
 Не сохраняйте ключи, cookies или реальные базы в репозитории. `dry-run` не вызывает sending/write adapters и не меняет внешние системы. Правила evidence, suppression и `SEND_READY` находятся в [references/safety-and-review.md](references/safety-and-review.md).
 
+## Единый intake и RunConfig
+
+В агентском режиме без `RunConfig` Skill задаёт один общий блок вопросов о режиме, target, стране и языках, сегментах, источниках, ICP/оффере, input CSV, suppression list и шаблонах. Значения, уже переданные пользователем или в файлах, повторно не запрашиваются. Ответ `использовать значения по умолчанию` создаёт полный конфигурационный объект без второго раунда вопросов.
+
+Runtime остаётся неинтерактивным:
+
+```text
+python -m outreach_skill run-config intake
+python -m outreach_skill run-config intake --known known-values.json
+python -m outreach_skill run-config defaults
+python -m outreach_skill run-config validate --config run-config.json
+python -m outreach_skill dry-run --config run-config.json
+```
+
+`RunConfig` проверяется до внешних запросов и записи пользовательских результатов. Country и language являются параметрами конкретного запуска и не изменяют сохранённый ICP. Полная итеративная обработка target будет подключена на следующем этапе; пока `pipeline full` сохраняет совместимый legacy contract одной записи, а `dry-run` проверяет новый контракт без записи.
+
 ## Форматы и тесты
 
 Контракты данных находятся в [schemas/outreach-contracts.schema.json](schemas/outreach-contracts.schema.json); канонические CSV-поля — в [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json). Одна команда тестов приведена выше.
 
-Для сквозного запуска создайте JSON с `icp`, `offer`, `record`, `facts` и опциональным `template`; затем используйте `dry-run` или `pipeline full`. Pipeline создаёт `outreach_sequences.csv`, `manual_review.csv`, отчёт и безопасный checkpoint, но никогда не отправляет письма.
+Для совместимого legacy сквозного запуска создайте JSON с `icp`, `offer`, `record`, `facts` и опциональным `template`; затем используйте `dry-run` или `pipeline full`. Pipeline создаёт `outreach_sequences.csv`, `manual_review.csv`, отчёт и безопасный checkpoint, но никогда не отправляет письма.
 
 ## Известные ограничения
 
 - доступные web/connectors/MCP/API определяются в момент запуска;
 - преобразование сырого ICP/offer и формулировка текста выполняются агентским слоем; локальный runtime валидирует структурированный draft;
+- встроенные Polza Agency профили сформированы только из предоставленного профиля и не содержат кейсов, метрик или гарантий;
 - вычисленный email pattern не подтверждает существование ящика;
 - `CATCH_ALL` и `UNKNOWN` не становятся автоматически send-ready;
 - стандартная последовательность сохраняет `{{персонализация}}` отдельной переменной до ручной проверки;

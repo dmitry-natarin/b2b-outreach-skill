@@ -8,6 +8,8 @@ credentials*
 
 # User data, exports, and runtime outputs
 data/
+!src/outreach_skill/data/
+!src/outreach_skill/data/polza-agency-*.json
 inputs/
 outputs/
 reports/

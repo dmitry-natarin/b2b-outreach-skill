@@ -822,6 +822,8 @@ output.format = CSV
 
 Поля country/language являются параметрами запуска. Их изменение не создаёт новую версию ICP и не мутирует профиль.
 
+S10 runtime реализует `run-config defaults`, `run-config intake`, `run-config validate --config` и `dry-run --config`. Validation выполняется до output/external actions; `pipeline full` с новым config пока останавливается с `TARGET_LOOP_NOT_IMPLEMENTED` до S11, а legacy one-record contract остаётся совместимым.
+
 ## 24. TargetProgress
 
 ```text

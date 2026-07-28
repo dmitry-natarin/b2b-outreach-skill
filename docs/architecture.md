@@ -379,7 +379,7 @@ b2b-outreach-skill/
 - Target сейчас не является контрактом: нет первоначального `ceil(x × 1.20)`, повторных итераций, `verified_count`, дефицита и `TARGET_NOT_REACHED`.
 - Действующий `SEND_READY` gate безопасен для одной записи, но не проверяет полный набор target-условий: country/language, segment и обязательную полноту evidence.
 - Пользовательского `target_companies.csv` с русскими заголовками нет; существующие CSV являются sequence/audit output.
-- Встроенные нормализованные ICP и оффер Polza Agency в репозитории отсутствуют. До реализации defaults их содержимое нельзя заполнять предположениями; S10 должен использовать подтверждённые материалы либо вернуть `CONFIG_NEEDS_INPUT`.
+- S10 добавил встроенные нормализованные ICP и offer Polza Agency в package data. Они сформированы только из предоставленного профиля и не содержат case/metric claims или количественных гарантий.
 - Текущий release ZIP остаётся корректным release предыдущего цикла, но не считается подтверждением требований S09–S13.
 
 ### 16.2 Целевая схема компонентов
@@ -405,9 +405,9 @@ agent intake / run-config file
 
 | Требование | Текущий компонент | Изменение | Проверка | Этап |
 |---|---|---|---|---|
-| Единый intake одним сообщением | `SKILL.md`, `profiles.py` | `SKILL.md`, `references/workflows.md`, новый `src/outreach_skill/intake.py` | новый `tests/test_intake.py`: один блок, отсутствие повторных вопросов | S10 |
-| Defaults и приоритет загруженных профилей | `config.example.json`, `profiles.py` | новый `src/outreach_skill/run_config.py`, `config.example.json`, подтверждённые `assets/profiles/polza-agency-*.json` | новый `tests/test_run_config.py`: defaults, uploaded-first, invalid profile | S10 |
-| Формальный `RunConfig` и non-interactive CLI | общая schema, `cli.py` | `$defs.RunConfig`, `run_config.py`, `cli.py` | schema examples; CLI config validation до записи/внешних вызовов | S10 |
+| Единый intake одним сообщением | `SKILL.md`, `profiles.py` | `SKILL.md`, `references/workflows.md`, `src/outreach_skill/intake.py` | `tests/test_intake.py`: один блок, отсутствие повторных вопросов | S10 — выполнен |
+| Defaults и приоритет загруженных профилей | `config.example.json`, `profiles.py` | `src/outreach_skill/run_config.py`, `src/outreach_skill/data/polza-agency-*.json`, `config.example.json` | `tests/test_run_config.py`: defaults, uploaded-first, invalid profile | S10 — выполнен |
+| Формальный `RunConfig` и non-interactive CLI | общая schema, `cli.py` | `$defs.RunConfig`, `run_config.py`, `cli.py` | schema examples; CLI config validation до записи/внешних вызовов | S10 — выполнен |
 | Target `x` и первоначальный запас | отсутствует | `pipeline.py`, новый planner в `src/outreach_skill/targeting.py` | новый `tests/test_target_loop.py`: `x=1`, `x=50`, custom, `ceil(x×1.20)` | S11 |
 | Повторные итерации и честный дефицит | отсутствует | `targeting.py`, `pipeline.py`, `enrichment.py` | второй проход, over-target, exhausted strategies, stop limits | S11 |
 | Строгий target verification gate | `safety.py` проверяет send-ready subset | `safety.py` + `$defs.VerificationGateResult` | каждый gate отдельно; `LIKELY`/`CATCH_ALL`/`PROBABLE`/review исключены | S11 |
@@ -417,7 +417,7 @@ agent intake / run-config file
 
 ### 16.4 Границы этапов
 
-S09 добавляет только формальные schema-контракты, синтетические contract examples, schema tests и эту карту. Реализация intake/defaults относится к S10, target loop/gate — к S11, пользовательский экспорт и полная регрессия — к S12. Новый ZIP выпускается только после S13.
+S09 добавил формальные schema-контракты и traceability. S10 реализовал intake/default resolution, встроенные package-data profiles, неинтерактивный `run-config` CLI и no-write validation via `dry-run`. Target loop/gate относится к S11, пользовательский экспорт и полная регрессия — к S12. Новый ZIP выпускается только после S13.
 
 ### 16.5 Ручная трассировка новых сценариев
 

@@ -7,9 +7,22 @@ description: "Prepare evidence-backed B2B outreach data: normalize ICP and offer
 
 Use this Skill to prepare reviewable outreach records. It produces data and drafts; it never sends messages or writes to CRM systems.
 
+## Start a campaign
+
+If the user provides a valid `RunConfig`, validate it before lookup, enrichment, or output. If it is missing, ask **one** consolidated block; do not ask these questions one at a time:
+
+1. Which mode and how many fully verified companies are required?
+2. Which country, company/email language, report language, segments, and source restrictions apply?
+3. Use uploaded ICP/offer, raw material to normalize, or the built-in Polza Agency profiles?
+4. Is there an input CSV, suppression list (or confirmed empty policy), and a custom template?
+
+The user may reply **«использовать значения по умолчанию»**. Resolve this to `FULL_PIPELINE`, target 50, overfetch 1.20, `RU`/`ru`, automatic permitted sources, standard templates, and the schema-valid built-in Polza Agency ICP/offer. Do not repeat values already present in the user request or files. If a selected profile is unavailable or invalid, return one block of only the missing critical facts; never invent the profile.
+
+For `FULL_PIPELINE`, target means fully verified records, not discovered candidates. Plan at least `ceil(target × 1.20)` new candidates after deduplication; do not report success below the target. A future iteration continues only through permitted sources and retains `TARGET_NOT_REACHED` honestly when they are exhausted.
+
 ## Route the request
 
-1. Identify the requested mode: `icp`, `offer`, `companies`, `csv`, `contacts`, `personalization`, `templates`, `sequence`, `pipeline`, or `dry-run`.
+1. Identify the requested mode: `run-config`, `icp`, `offer`, `companies`, `csv`, `contacts`, `personalization`, `templates`, `sequence`, `pipeline`, or `dry-run`.
 2. Read [references/workflows.md](references/workflows.md) for the selected mode and [references/safety-and-review.md](references/safety-and-review.md) before processing data.
    For CSV audit or deduplication, also read [references/csv-audit.md](references/csv-audit.md).
    For ICP, offer, personalization, templates, or sequence, also read [references/personalization-and-templates.md](references/personalization-and-templates.md).
@@ -38,6 +51,8 @@ Use the best available permitted source in this order: user-provided files, auth
 - Statuses and transitions: [references/statuses.md](references/statuses.md).
 - Canonical CSV columns: [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json).
 - Safe source configuration: [config.example.json](config.example.json).
+- Campaign config commands: `python scripts/runtime/outreach.py run-config intake`, `run-config defaults`, and `run-config validate --config run-config.json`.
+- Built-in Polza Agency profiles are bundled as runtime data and are used only when no valid uploaded profile is selected.
 - Synthetic ICP and offer examples: [examples/synthetic](examples/synthetic).
 - Personalization and template rules: [references/personalization-and-templates.md](references/personalization-and-templates.md).
 

@@ -6,6 +6,7 @@
 
 | Режим | Вход | Выход | Ошибка/gate |
 |---|---|---|---|
+| `run-config intake/defaults/validate` | известный контекст или JSON RunConfig | один intake block, defaults или validation report | `INVALID_RUN_CONFIG` / `CONFIG_NEEDS_INPUT` |
 | `icp use/create/update` | JSON, исходные материалы или ответы | versioned ICP | `SCHEMA_VIOLATION` / `NEEDS_INPUT` |
 | `offer use/create/update` | JSON, материалы или ответы | versioned offer | `SCHEMA_VIOLATION` / `NEEDS_INPUT` |
 | `companies discover` | ICP + source policy | company candidates + evidence | `SOURCE_UNAVAILABLE` |
@@ -32,6 +33,7 @@
 
 | Mode | Example |
 |---|---|
+| `run-config intake/defaults/validate` | `python scripts/runtime/outreach.py run-config validate --config run-config.json` |
 | `icp use/create/update` | `python scripts/runtime/outreach.py icp use --input icp.json` |
 | `offer use/create/update` | `python scripts/runtime/outreach.py offer update --input offer.json` |
 | `companies discover` | `python scripts/runtime/outreach.py companies discover --query "synthetic SaaS" --mock-source examples/synthetic/mock-web-source.json` |
