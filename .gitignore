@@ -34,6 +34,7 @@ venv/
 build/
 dist/
 staging/
+*.egg-info/
 *.zip
 *.tmp
 *.temp

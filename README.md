@@ -1,0 +1,54 @@
+# B2B Outreach Skill
+
+Skill для подготовки проверяемых B2B outreach-данных: ICP и оффер, CSV-аудит и дедупликация, обогащение компаний и ЛПР, evidence-first персонализация и цепочка из трёх писем.
+
+## Ограничения
+
+Skill не отправляет письма, не пишет в CRM и не обходит ограничения сайтов. Он не выдумывает компании, контакты, email, кейсы, новости, метрики или источники. Любая неподтверждённая информация уходит в ручную проверку.
+
+## Установка
+
+Для локального использования откройте папку Skill в совместимом ChatGPT Work или Codex окружении. Для разработки Python-части используйте Python 3.10+:
+
+```text
+python -m pip install -e ".[test]"
+```
+
+Конечный переносимый ZIP будет собираться из runtime allowlist; он не включает tests, документацию разработки, логи, входные данные или секреты.
+
+## Быстрый старт
+
+1. Скопируйте `config.example.json` в локальный runtime-config вне Git и включите только доступные источники.
+2. Изучите синтетические [ICP](examples/synthetic/icp.json) и [offer](examples/synthetic/offer.json).
+3. Проверьте контракты:
+
+```text
+python -m unittest discover -s tests -v
+```
+
+Текущий этап содержит структуру и контракты. Исполняемые режимы CSV/pipeline будут добавлены в следующих этапах; документация не заявляет их доступность раньше реализации.
+
+## Режимы
+
+Предусмотрены: `icp use/create/update`, `offer use/create/update`, `companies discover/deduplicate`, `csv audit-and-correct`, `contacts enrich`, `personalization collect/rank/generate`, `templates list/load/create/validate`, `sequence generate`, `pipeline full` и `dry-run`.
+
+Входы, выходы и ошибки определены в [references/workflows.md](references/workflows.md). Канонический обменный формат — JSON/JSONL; CSV используется для импорта и экспорта.
+
+## Источники и адаптеры
+
+Ядро не требует конкретного API. Разрешённый приоритет: пользовательские файлы, авторизованный connector/MCP, web search, ручное подтверждение. Адаптеры и fallback описаны в [references/source-adapters.md](references/source-adapters.md).
+
+## Безопасная настройка и dry-run
+
+Не сохраняйте ключи, cookies или реальные базы в репозитории. `dry-run` не вызывает sending/write adapters и не меняет внешние системы. Правила evidence, suppression и `SEND_READY` находятся в [references/safety-and-review.md](references/safety-and-review.md).
+
+## Форматы и тесты
+
+Контракты данных находятся в [schemas/outreach-contracts.schema.json](schemas/outreach-contracts.schema.json); канонические CSV-поля — в [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json). Одна команда тестов приведена выше.
+
+## Известные ограничения
+
+- доступные web/connectors/MCP/API определяются в момент запуска;
+- вычисленный email pattern не подтверждает существование ящика;
+- `CATCH_ALL` и `UNKNOWN` не становятся автоматически send-ready;
+- отправка — вне первой версии.

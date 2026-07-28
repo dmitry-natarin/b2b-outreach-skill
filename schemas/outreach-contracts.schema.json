@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://b2b-outreach-skill.local/schemas/outreach-contracts.schema.json",
+  "title": "B2B Outreach contracts",
+  "oneOf": [
+    {"$ref": "#/$defs/ICP"},
+    {"$ref": "#/$defs/Offer"},
+    {"$ref": "#/$defs/Company"},
+    {"$ref": "#/$defs/Person"},
+    {"$ref": "#/$defs/EmailAddress"},
+    {"$ref": "#/$defs/Evidence"},
+    {"$ref": "#/$defs/Trigger"},
+    {"$ref": "#/$defs/PersonalizationCandidate"},
+    {"$ref": "#/$defs/Personalization"},
+    {"$ref": "#/$defs/EmailTemplate"},
+    {"$ref": "#/$defs/EmailSequence"},
+    {"$ref": "#/$defs/AuditFinding"},
+    {"$ref": "#/$defs/SuppressionRecord"},
+    {"$ref": "#/$defs/RunMetadata"},
+    {"$ref": "#/$defs/ManualReviewItem"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 3},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "claimStatus": {
+      "type": "string",
+      "enum": ["CONFIRMED", "PROBABLE", "INFERRED", "CONFLICT", "NOT_VERIFIED", "STALE", "INVALID", "NOT_APPLICABLE", "INSUFFICIENT_EVIDENCE"]
+    },
+    "claim": {
+      "type": "object",
+      "required": ["value", "status", "confidence", "evidence_ids", "observed_at", "notes"],
+      "properties": {
+        "value": {},
+        "status": {"$ref": "#/$defs/claimStatus"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "observed_at": {"oneOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+        "notes": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+      },
+      "allOf": [{
+        "if": {"properties": {"status": {"const": "CONFIRMED"}}},
+        "then": {"properties": {"evidence_ids": {"minItems": 1}}}
+      }],
+      "additionalProperties": false
+    },
+    "base": {
+      "type": "object",
+      "required": ["schema_version", "id", "created_at", "updated_at"],
+      "properties": {
+        "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.-]+)?$"},
+        "id": {"$ref": "#/$defs/id"},
+        "created_at": {"$ref": "#/$defs/timestamp"},
+        "updated_at": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "required": ["field", "operator", "value", "weight", "required", "rationale"],
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "operator": {"type": "string", "enum": ["EQ", "IN", "RANGE", "CONTAINS", "EXISTS"]},
+        "value": {},
+        "weight": {"type": "number", "minimum": 0},
+        "required": {"type": "boolean"},
+        "rationale": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "roleRule": {
+      "type": "object",
+      "required": ["titles", "functions", "seniority", "priority", "fallback_condition"],
+      "properties": {
+        "titles": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "functions": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "seniority": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "priority": {"type": "integer", "minimum": 1},
+        "fallback_condition": {"oneOf": [{"type": "string"}, {"type": "null"}]}
+      },
+      "additionalProperties": false
+    },
+    "ICP": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"type": "object", "required": ["version", "name", "geography", "industries", "company_size", "business_models", "sales_models", "firmographic_criteria", "technographic_criteria", "behavioral_criteria", "target_roles", "fallback_roles", "required_signals", "positive_triggers", "hard_exclusions", "scoring", "source_material_ids", "status"], "properties": {
+          "version": {"type": "integer", "minimum": 1},
+          "name": {"type": "string", "minLength": 1},
+          "geography": {"type": "array", "items": {"type": "object", "required": ["country", "include"], "properties": {"country": {"type": "string"}, "region": {"type": ["string", "null"]}, "city": {"type": ["string", "null"]}, "include": {"type": "boolean"}}, "additionalProperties": false}},
+          "industries": {"type": "object", "required": ["priority", "acceptable", "excluded"], "properties": {"priority": {"type": "array", "items": {"type": "string"}}, "acceptable": {"type": "array", "items": {"type": "string"}}, "excluded": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false},
+          "company_size": {"type": "object", "required": ["employee_min", "employee_max"], "properties": {"employee_min": {"type": ["integer", "null"], "minimum": 0}, "employee_max": {"type": ["integer", "null"], "minimum": 0}, "revenue_min": {"type": ["number", "null"], "minimum": 0}, "revenue_max": {"type": ["number", "null"], "minimum": 0}, "currency": {"type": ["string", "null"]}}, "additionalProperties": false},
+          "business_models": {"type": "array", "items": {"type": "string"}},
+          "sales_models": {"type": "array", "items": {"type": "string"}},
+          "firmographic_criteria": {"type": "array", "items": {"$ref": "#/$defs/criterion"}},
+          "technographic_criteria": {"type": "array", "items": {"$ref": "#/$defs/criterion"}},
+          "behavioral_criteria": {"type": "array", "items": {"$ref": "#/$defs/criterion"}},
+          "target_roles": {"type": "array", "items": {"$ref": "#/$defs/roleRule"}, "minItems": 1},
+          "fallback_roles": {"type": "array", "items": {"$ref": "#/$defs/roleRule"}},
+          "required_signals": {"type": "array", "items": {"type": "string"}},
+          "positive_triggers": {"type": "array", "items": {"type": "string"}},
+          "hard_exclusions": {"type": "array", "items": {"type": "string"}},
+          "scoring": {"type": "object", "required": ["config_version", "fit_threshold", "trigger_threshold"], "properties": {"config_version": {"type": "string"}, "fit_threshold": {"$ref": "#/$defs/confidence"}, "trigger_threshold": {"$ref": "#/$defs/confidence"}}, "additionalProperties": false},
+          "source_material_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+          "status": {"type": "string", "enum": ["DRAFT", "VALID", "NEEDS_INPUT", "SUPERSEDED"]}
+        }}
+      ]
+    },
+    "Offer": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"type": "object", "required": ["version", "name", "target_problem", "solution", "expected_outcomes", "differentiators", "evidence_cases", "allowed_claims", "prohibited_claims", "cta_options", "limitations", "target_segments", "status"], "properties": {
+          "version": {"type": "integer", "minimum": 1}, "name": {"type": "string", "minLength": 1},
+          "target_problem": {"$ref": "#/$defs/claim"}, "solution": {"$ref": "#/$defs/claim"},
+          "expected_outcomes": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "differentiators": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+          "evidence_cases": {"type": "array", "items": {"type": "object", "required": ["case_id", "statement", "metrics", "applicability", "limitations"], "properties": {"case_id": {"$ref": "#/$defs/id"}, "statement": {"$ref": "#/$defs/claim"}, "metrics": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "applicability": {"type": "string"}, "limitations": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}},
+          "allowed_claims": {"type": "array", "items": {"type": "string"}}, "prohibited_claims": {"type": "array", "items": {"type": "string"}}, "cta_options": {"type": "array", "items": {"type": "string"}}, "limitations": {"type": "array", "items": {"type": "string"}}, "target_segments": {"type": "array", "items": {"type": "string"}},
+          "status": {"type": "string", "enum": ["DRAFT", "VALID", "NEEDS_INPUT", "SUPERSEDED"]}
+        }}
+      ]
+    },
+    "Evidence": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["subject_type", "subject_id", "field_path", "value_snapshot", "source_type", "evidence_excerpt", "published_at", "retrieved_at", "confidence", "verification_status", "adapter_id"], "properties": {"subject_type": {"type": "string"}, "subject_id": {"$ref": "#/$defs/id"}, "field_path": {"type": "string", "pattern": "^/"}, "value_snapshot": {}, "source_url": {"type": ["string", "null"], "format": "uri"}, "source_id": {"type": ["string", "null"]}, "source_type": {"type": "string"}, "evidence_excerpt": {"type": "string", "minLength": 1}, "published_at": {"type": ["string", "null"], "format": "date-time"}, "retrieved_at": {"$ref": "#/$defs/timestamp"}, "confidence": {"$ref": "#/$defs/confidence"}, "verification_status": {"type": "string", "enum": ["OBSERVED", "CORROBORATED", "CONFLICTING", "STALE", "UNVERIFIED", "INVALID_SOURCE"]}, "adapter_id": {"type": "string"}}, "anyOf": [{"required": ["source_url"]}, {"required": ["source_id"]}]}]},
+    "Company": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["source_record_id", "legal_name", "brand_name", "domain", "website_url", "geography", "industries", "employee_range", "revenue_range", "business_model", "sales_model", "technologies", "signals", "qualification_status", "duplicate_status", "suppression_status"], "properties": {"source_record_id": {"$ref": "#/$defs/id"}, "legal_name": {"$ref": "#/$defs/claim"}, "brand_name": {"$ref": "#/$defs/claim"}, "domain": {"$ref": "#/$defs/claim"}, "website_url": {"$ref": "#/$defs/claim"}, "geography": {"$ref": "#/$defs/claim"}, "industries": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "employee_range": {"$ref": "#/$defs/claim"}, "revenue_range": {"$ref": "#/$defs/claim"}, "business_model": {"$ref": "#/$defs/claim"}, "sales_model": {"$ref": "#/$defs/claim"}, "technologies": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "signals": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "qualification_status": {"type": "string", "enum": ["UNASSESSED", "QUALIFIED", "DISQUALIFIED", "MANUAL_REVIEW"]}, "duplicate_status": {"type": "string", "enum": ["UNASSESSED", "UNIQUE", "EXACT_DUPLICATE", "POSSIBLE_DUPLICATE", "MERGED_WITH_PROVENANCE"]}, "suppression_status": {"type": "string", "enum": ["NOT_CHECKED", "CLEAR", "MATCHED", "ERROR"]}}}]},
+    "Person": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["company_id", "full_name", "first_name", "last_name", "title", "function", "seniority", "current_company_relation", "public_profile_url", "candidate_rank", "lpr_status"], "properties": {"company_id": {"$ref": "#/$defs/id"}, "full_name": {"$ref": "#/$defs/claim"}, "first_name": {"$ref": "#/$defs/claim"}, "last_name": {"$ref": "#/$defs/claim"}, "title": {"$ref": "#/$defs/claim"}, "function": {"$ref": "#/$defs/claim"}, "seniority": {"$ref": "#/$defs/claim"}, "current_company_relation": {"$ref": "#/$defs/claim"}, "public_profile_url": {"$ref": "#/$defs/claim"}, "candidate_rank": {"type": "integer", "minimum": 1}, "lpr_status": {"type": "string", "enum": ["LPR_VERIFIED", "LPR_PROBABLE", "LPR_CONFLICT", "LPR_NOT_FOUND", "MANUAL_REVIEW"]}}}]},
+    "EmailAddress": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["person_id", "company_id", "address", "normalized_address", "domain", "address_type", "discovery_method", "email_status", "verification_checks", "last_verified_at"], "properties": {"person_id": {"$ref": "#/$defs/id"}, "company_id": {"$ref": "#/$defs/id"}, "address": {"$ref": "#/$defs/claim"}, "normalized_address": {"type": "string"}, "domain": {"type": "string"}, "address_type": {"type": "string", "enum": ["PERSONAL_BUSINESS", "ROLE_BASED", "FALLBACK"]}, "discovery_method": {"type": "string", "enum": ["PUBLIC_SOURCE", "AUTHORIZED_CONNECTOR", "API", "PATTERN_INFERRED", "MANUAL"]}, "email_status": {"type": "string", "enum": ["VERIFIED", "LIKELY", "CATCH_ALL", "UNKNOWN", "INVALID", "CONFLICT"]}, "verification_checks": {"type": "array", "items": {"type": "object"}}, "last_verified_at": {"type": ["string", "null"], "format": "date-time"}}}]},
+    "Trigger": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["company_id", "person_id", "type", "fact", "occurred_at", "freshness_class", "relevance_tags", "status"], "properties": {"company_id": {"$ref": "#/$defs/id"}, "person_id": {"type": ["string", "null"]}, "type": {"type": "string", "enum": ["NEWS", "PRODUCT_LAUNCH", "MARKET_EXPANSION", "HIRING_GROWTH", "SALES_GROWTH", "COMPANY_CASE", "PARTNERSHIP", "LPR_PUBLICATION", "TECHNOLOGY", "POSITIONING", "OTHER"]}, "fact": {"$ref": "#/$defs/claim"}, "occurred_at": {"$ref": "#/$defs/claim"}, "freshness_class": {"type": "string"}, "relevance_tags": {"type": "array", "items": {"type": "string"}}, "status": {"type": "string", "enum": ["ELIGIBLE", "STALE", "CONFLICT", "INSUFFICIENT_EVIDENCE"]}}}]},
+    "PersonalizationCandidate": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["company_id", "person_id", "trigger_id", "type", "fact_claim", "offer_link", "scores", "rank", "selection_status", "rejection_reasons"], "properties": {"company_id": {"$ref": "#/$defs/id"}, "person_id": {"type": ["string", "null"]}, "trigger_id": {"type": ["string", "null"]}, "type": {"type": "string"}, "fact_claim": {"$ref": "#/$defs/claim"}, "offer_link": {"type": "string"}, "scores": {"type": "object", "required": ["freshness", "specificity", "offer_relevance", "source_reliability", "confidence", "total", "config_version"], "properties": {"freshness": {"$ref": "#/$defs/confidence"}, "specificity": {"$ref": "#/$defs/confidence"}, "offer_relevance": {"$ref": "#/$defs/confidence"}, "source_reliability": {"$ref": "#/$defs/confidence"}, "confidence": {"$ref": "#/$defs/confidence"}, "total": {"$ref": "#/$defs/confidence"}, "config_version": {"type": "string"}}, "additionalProperties": false}, "rank": {"type": "integer", "minimum": 1}, "selection_status": {"type": "string", "enum": ["CANDIDATE", "SELECTED", "ALTERNATE", "REJECTED", "MANUAL_REVIEW"]}, "rejection_reasons": {"type": "array", "items": {"type": "string"}}}}]},
+    "Personalization": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["candidate_id", "company_id", "person_id", "text", "language", "source_evidence_ids", "generation_constraints", "status", "qa_findings"], "properties": {"candidate_id": {"$ref": "#/$defs/id"}, "company_id": {"$ref": "#/$defs/id"}, "person_id": {"type": ["string", "null"]}, "text": {"type": "string"}, "language": {"type": "string"}, "source_evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "generation_constraints": {"type": "array", "items": {"type": "string"}}, "status": {"type": "string", "enum": ["DRAFT", "VALID", "INSUFFICIENT_EVIDENCE", "REJECTED"]}, "qa_findings": {"type": "array", "items": {"type": "string"}}}}]},
+    "EmailTemplate": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["version", "name", "language", "allowed_segment_rules", "allowed_personalization_types", "emails", "required_variables", "allowed_claim_ids", "status", "validation_findings"], "properties": {"version": {"type": "integer", "minimum": 1}, "name": {"type": "string"}, "language": {"type": "string"}, "allowed_segment_rules": {"type": "array", "items": {"type": "string"}}, "allowed_personalization_types": {"type": "array", "items": {"type": "string"}}, "emails": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object", "required": ["position", "delay_days", "subject_template", "body_template", "angle", "cta_type"], "properties": {"position": {"type": "integer", "minimum": 1, "maximum": 3}, "delay_days": {"type": "integer", "minimum": 0}, "subject_template": {"type": "string"}, "body_template": {"type": "string"}, "angle": {"type": "string"}, "cta_type": {"type": "string"}}, "additionalProperties": false}}, "required_variables": {"type": "array", "items": {"type": "string"}}, "allowed_claim_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "status": {"type": "string", "enum": ["DRAFT", "VALID", "INVALID"]}, "validation_findings": {"type": "array", "items": {"type": "string"}}}}]},
+    "EmailSequence": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["record_id", "company_id", "person_id", "email_id", "template_id", "personalization_id", "segment_key", "emails", "qa_status", "qa_findings", "send_ready_status"], "properties": {"record_id": {"$ref": "#/$defs/id"}, "company_id": {"$ref": "#/$defs/id"}, "person_id": {"$ref": "#/$defs/id"}, "email_id": {"$ref": "#/$defs/id"}, "template_id": {"$ref": "#/$defs/id"}, "personalization_id": {"$ref": "#/$defs/id"}, "segment_key": {"type": "string"}, "emails": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "object"}}, "qa_status": {"type": "string", "enum": ["QA_NOT_RUN", "QA_PASS", "QA_FAIL", "MANUAL_REVIEW"]}, "qa_findings": {"type": "array", "items": {"type": "string"}}, "send_ready_status": {"type": "string", "enum": ["NOT_EVALUATED", "SEND_READY", "NOT_SEND_READY", "MANUAL_REVIEW", "SUPPRESSED"]}}}]},
+    "AuditFinding": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["run_id", "record_id", "field", "original_value", "corrected_value", "status", "reason", "evidence_ids", "confidence", "requires_manual_review"], "properties": {"run_id": {"$ref": "#/$defs/id"}, "record_id": {"$ref": "#/$defs/id"}, "field": {"type": "string"}, "original_value": {}, "corrected_value": {}, "status": {"type": "string", "enum": ["CONFIRMED", "CORRECTED", "CONFLICT", "NOT_VERIFIED", "NOT_APPLICABLE"]}, "reason": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "confidence": {"$ref": "#/$defs/confidence"}, "requires_manual_review": {"type": "boolean"}}}]},
+    "SuppressionRecord": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["scope", "normalized_value", "reason", "source_id", "effective_from", "expires_at", "status"], "properties": {"scope": {"type": "string", "enum": ["EMAIL", "DOMAIN", "COMPANY", "PERSON"]}, "normalized_value": {"type": "string"}, "reason": {"type": "string"}, "source_id": {"type": "string"}, "effective_from": {"$ref": "#/$defs/timestamp"}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "status": {"type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED"]}}}]},
+    "RunMetadata": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["mode", "dry_run", "started_at", "completed_at", "status", "contract_version", "config_version", "input_files", "output_root", "capabilities", "adapters", "checkpoints", "counts", "errors", "warnings"], "properties": {"mode": {"type": "string"}, "dry_run": {"type": "boolean"}, "started_at": {"$ref": "#/$defs/timestamp"}, "completed_at": {"type": ["string", "null"], "format": "date-time"}, "status": {"type": "string", "enum": ["STARTED", "COMPLETED", "COMPLETED_WITH_REVIEW", "FAILED", "CANCELLED"]}, "contract_version": {"type": "string"}, "config_version": {"type": "string"}, "input_files": {"type": "array", "items": {"type": "object"}}, "output_root": {"type": "string"}, "capabilities": {"type": "array", "items": {"type": "object"}}, "adapters": {"type": "array", "items": {"type": "object"}}, "checkpoints": {"type": "array", "items": {"type": "object"}}, "counts": {"type": "object"}, "errors": {"type": "array", "items": {"type": "object"}}, "warnings": {"type": "array", "items": {"type": "string"}}}}]},
+    "ManualReviewItem": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["run_id", "record_id", "entity_type", "entity_id", "field_path", "reason_code", "severity", "summary", "candidate_values", "evidence_ids", "blocking", "resolution", "status"], "properties": {"run_id": {"$ref": "#/$defs/id"}, "record_id": {"type": ["string", "null"]}, "entity_type": {"type": "string"}, "entity_id": {"$ref": "#/$defs/id"}, "field_path": {"type": ["string", "null"]}, "reason_code": {"type": "string"}, "severity": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}, "summary": {"type": "string"}, "candidate_values": {"type": "array"}, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "blocking": {"type": "boolean"}, "resolution": {"type": ["string", "null"]}, "status": {"type": "string", "enum": ["OPEN", "RESOLVED", "WAIVED", "OBSOLETE"]}}, "additionalProperties": false}]}
+  }
+}

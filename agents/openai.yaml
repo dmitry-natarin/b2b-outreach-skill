@@ -1,0 +1,7 @@
+interface:
+  display_name: "B2B Outreach"
+  short_description: "Verify B2B outreach data and emails"
+  default_prompt: "Use $b2b-outreach-skill to prepare a verified B2B outreach campaign."
+
+policy:
+  allow_implicit_invocation: true

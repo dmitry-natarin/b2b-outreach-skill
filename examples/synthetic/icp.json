@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0-draft",
+  "id": "icp-synthetic-001",
+  "created_at": "2026-07-28T00:00:00Z",
+  "updated_at": "2026-07-28T00:00:00Z",
+  "version": 1,
+  "name": "Synthetic B2B software ICP",
+  "geography": [
+    {"country": "Exampleland", "region": null, "city": null, "include": true}
+  ],
+  "industries": {
+    "priority": ["Business software"],
+    "acceptable": ["Professional services"],
+    "excluded": ["Consumer retail"]
+  },
+  "company_size": {
+    "employee_min": 50,
+    "employee_max": 500,
+    "revenue_min": null,
+    "revenue_max": null,
+    "currency": null
+  },
+  "business_models": ["B2B"],
+  "sales_models": ["Sales-led"],
+  "firmographic_criteria": [
+    {"field": "employee_count", "operator": "RANGE", "value": [50, 500], "weight": 1, "required": true, "rationale": "Synthetic test criterion."}
+  ],
+  "technographic_criteria": [],
+  "behavioral_criteria": [],
+  "target_roles": [
+    {"titles": ["Revenue Operations Lead"], "functions": ["Revenue Operations"], "seniority": ["Head"], "priority": 1, "fallback_condition": null}
+  ],
+  "fallback_roles": [
+    {"titles": ["Sales Operations Manager"], "functions": ["Sales Operations"], "seniority": ["Manager"], "priority": 2, "fallback_condition": "Primary role unavailable"}
+  ],
+  "required_signals": ["Documented CRM workflow"],
+  "positive_triggers": ["New revenue operations role"],
+  "hard_exclusions": ["Consumer-only business"],
+  "scoring": {"config_version": "scoring-1", "fit_threshold": 0.7, "trigger_threshold": 0.5},
+  "source_material_ids": ["src-synthetic-brief"],
+  "status": "VALID"
+}

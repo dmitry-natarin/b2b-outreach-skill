@@ -1,0 +1,29 @@
+{
+  "audit_output_columns": [
+    "record_id",
+    "field",
+    "original_value",
+    "corrected_value",
+    "status",
+    "reason",
+    "evidence_ids",
+    "confidence",
+    "requires_manual_review"
+  ],
+  "sequence_output_columns": [
+    "record_id",
+    "company_name",
+    "lpr_name",
+    "template_id",
+    "personalization_type",
+    "email_1_subject",
+    "email_1_body",
+    "email_2_delay_days",
+    "email_2_subject",
+    "email_2_body",
+    "email_3_delay_days",
+    "email_3_subject",
+    "email_3_body",
+    "qa_status"
+  ]
+}

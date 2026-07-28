@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0-draft",
+  "id": "offer-synthetic-001",
+  "created_at": "2026-07-28T00:00:00Z",
+  "updated_at": "2026-07-28T00:00:00Z",
+  "version": 1,
+  "name": "Synthetic workflow review offer",
+  "target_problem": {
+    "value": "Teams need a reviewable way to inspect revenue workflow data.",
+    "status": "CONFIRMED",
+    "confidence": 1.0,
+    "evidence_ids": ["ev-synthetic-offer-001"],
+    "observed_at": "2026-07-28T00:00:00Z",
+    "notes": "Synthetic example only."
+  },
+  "solution": {
+    "value": "A structured workflow review with evidence and manual-review gates.",
+    "status": "CONFIRMED",
+    "confidence": 1.0,
+    "evidence_ids": ["ev-synthetic-offer-001"],
+    "observed_at": "2026-07-28T00:00:00Z",
+    "notes": "Synthetic example only."
+  },
+  "expected_outcomes": [],
+  "differentiators": [],
+  "evidence_cases": [],
+  "allowed_claims": ["Structured review is available."],
+  "prohibited_claims": ["Guaranteed revenue increase."],
+  "cta_options": ["Would a short workflow review be useful?"],
+  "limitations": ["No unverified metrics or cases."],
+  "target_segments": ["Business software|Revenue Operations|Hiring growth"],
+  "status": "VALID"
+}

@@ -1,0 +1,41 @@
+---
+name: b2b-outreach-skill
+description: "Prepare evidence-backed B2B outreach data: normalize ICP and offers, audit and deduplicate CSV files, research companies and decision makers through available sources, validate email status, generate fact-based personalization, and create a three-email sequence. Use for B2B prospecting, outreach list QA, lead enrichment, suppression checks, personalization, or sequence preparation. Do not use to send email or fabricate contacts, facts, sources, or metrics."
+---
+
+# B2B Outreach
+
+Use this Skill to prepare reviewable outreach records. It produces data and drafts; it never sends messages or writes to CRM systems.
+
+## Route the request
+
+1. Identify the requested mode: `icp`, `offer`, `companies`, `csv`, `contacts`, `personalization`, `templates`, `sequence`, `pipeline`, or `dry-run`.
+2. Read [references/workflows.md](references/workflows.md) for the selected mode and [references/safety-and-review.md](references/safety-and-review.md) before processing data.
+3. Detect available file, Python, web, connector, MCP, and API capabilities. Read [references/source-adapters.md](references/source-adapters.md) before selecting a source.
+4. Use uploaded normalized ICP/offer when valid. Otherwise recover a draft from supplied material or ask only questions that block the mode.
+5. Preserve inputs. Write only to a new approved output folder.
+
+## Mandatory checks
+
+- Check master records and suppression before expensive enrichment.
+- Attach evidence, retrieval date, confidence, and status to every critical fact.
+- Mark unsupported or conflicting data as `MANUAL_REVIEW`, `NOT_VERIFIED`, or `INSUFFICIENT_EVIDENCE`.
+- Do not mark a calculated email pattern as `VERIFIED`.
+- Keep `CATCH_ALL`, `UNKNOWN`, and conflicts; do not silently discard them.
+- Generate exactly three emails: day 0, +3 days, +5 days. Keep each body at 120 words or fewer.
+- Include the literal variable `{{персонализация}}` in Email 1 before rendering.
+- Do not make a record `SEND_READY` unless every gate in `references/safety-and-review.md` passes.
+
+## Capability fallback
+
+Use the best available permitted source in this order: user-provided files, authorized connector or MCP tool, web search, manual confirmation. If none is available, return an explicit capability or source error; never simulate a lookup.
+
+## Runtime resources
+
+- Formal data contracts: [schemas/outreach-contracts.schema.json](schemas/outreach-contracts.schema.json).
+- Statuses and transitions: [references/statuses.md](references/statuses.md).
+- Canonical CSV columns: [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json).
+- Safe source configuration: [config.example.json](config.example.json).
+- Synthetic ICP and offer examples: [examples/synthetic](examples/synthetic).
+
+Use the Python runtime when it is available for validation, CSV operations, and QA. If it is unavailable, explain the limitation and keep outputs structured for manual review.

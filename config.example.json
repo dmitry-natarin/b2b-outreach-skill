@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0-draft",
+  "output_root": "./outputs",
+  "source_policy": {
+    "enabled_adapters": ["provided-file", "web-search", "manual"],
+    "allow_external_api": false,
+    "allow_sending": false,
+    "require_suppression_check": true
+  },
+  "scoring": {
+    "config_version": "scoring-1",
+    "fit_threshold": 0.7,
+    "trigger_threshold": 0.5
+  },
+  "freshness": {
+    "config_version": "freshness-1",
+    "default_max_age_days": 180
+  }
+}
