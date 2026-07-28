@@ -1,0 +1,11 @@
+{
+  "run_id": "run-synthetic-001",
+  "target_verified_companies": 50,
+  "initial_candidate_target": 60,
+  "verified_count": 30,
+  "deficit": 20,
+  "candidates_considered": 60,
+  "iterations_completed": 1,
+  "status": "IN_PROGRESS",
+  "updated_at": "2026-07-29T00:00:00Z"
+}

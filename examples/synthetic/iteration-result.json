@@ -1,0 +1,17 @@
+{
+  "run_id": "run-synthetic-001",
+  "iteration_index": 1,
+  "planned_candidates": 60,
+  "discovered_candidates": 60,
+  "new_candidates_after_deduplication": 60,
+  "candidates_considered": 60,
+  "verified_added": 30,
+  "verified_total": 30,
+  "deficit_after_iteration": 20,
+  "strategies_used": ["provided-file"],
+  "exhausted_strategies": [],
+  "stop_reason": null,
+  "status": "COMPLETED",
+  "started_at": "2026-07-29T00:00:00Z",
+  "completed_at": "2026-07-29T00:10:00Z"
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.1.0-draft",
+  "id": "run-config-defaults-001",
+  "mode": "FULL_PIPELINE",
+  "target_verified_companies": 50,
+  "initial_overfetch_ratio": 1.2,
+  "country": "RU",
+  "company_language": "ru",
+  "email_language": "ru",
+  "report_language": "ru",
+  "segments": [],
+  "sources": {
+    "mode": "AUTOMATIC",
+    "adapter_ids": []
+  },
+  "icp": {
+    "mode": "BUILTIN",
+    "profile_id": "icp-polza-agency-default",
+    "path": null
+  },
+  "offer": {
+    "mode": "BUILTIN",
+    "profile_id": "offer-polza-agency-default",
+    "path": null
+  },
+  "input_csv": null,
+  "suppression_list": "builtin://empty-suppression",
+  "templates": {
+    "mode": "STANDARD",
+    "template_id": "template-standard-review-1",
+    "path": null
+  },
+  "stop_limits": {
+    "max_iterations": null,
+    "max_candidates_considered": null,
+    "max_source_calls": null
+  },
+  "output": {
+    "root": "./outputs",
+    "format": "CSV"
+  },
+  "dry_run": false
+}

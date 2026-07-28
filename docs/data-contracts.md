@@ -774,3 +774,166 @@ evaluate(record):
 - Уточнение без изменения формы повышает patch.
 - Run фиксирует contract version; смешивание несовместимых major versions запрещено.
 - Миграции создают новый output и audit report, не изменяя input.
+
+## 23. RunConfig
+
+`RunConfig` является единственным нормализованным входом кампании. Агентский intake и non-interactive CLI должны получить одинаковый объект до поиска, записи пользовательских результатов или внешних запросов.
+
+```text
+RunConfig
+  schema_version, id
+  mode
+  target_verified_companies
+  initial_overfetch_ratio
+  country
+  company_language
+  email_language
+  report_language
+  segments[]
+  sources { mode, adapter_ids[] }
+  icp { mode, profile_id?, path? }
+  offer { mode, profile_id?, path? }
+  input_csv?
+  suppression_list?
+  templates { mode, template_id?, path? }
+  stop_limits
+  output { root, format }
+  dry_run
+```
+
+Defaults:
+
+```text
+mode = FULL_PIPELINE
+target_verified_companies = 50
+initial_overfetch_ratio = 1.20
+country = RU
+company_language = ru
+email_language = ru
+report_language = ru
+sources.mode = AUTOMATIC
+templates.mode = STANDARD
+output.format = CSV
+```
+
+Валидный загруженный ICP/offer имеет приоритет. `BUILTIN` допустим только при наличии реального schema-valid профиля; отсутствующий профиль даёт `CONFIG_NEEDS_INPUT`, а не синтетический оффер. `suppression_list=null` не означает автоматически `CLEAR`: runtime должен разрешить подтверждённую встроенную пустую suppression policy либо остановить target gate.
+
+Порядок разрешения: parse → schema validation → path/capability checks → profile/template resolution → immutable config snapshot → внешние стадии. Ошибка на любом шаге до snapshot не создаёт пользовательский output.
+
+Поля country/language являются параметрами запуска. Их изменение не создаёт новую версию ICP и не мутирует профиль.
+
+## 24. TargetProgress
+
+```text
+TargetProgress
+  run_id
+  target_verified_companies
+  initial_candidate_target
+  verified_count
+  deficit
+  candidates_considered
+  iterations_completed
+  status
+  updated_at
+```
+
+Инварианты:
+
+- `initial_candidate_target = ceil(target_verified_companies × initial_overfetch_ratio)`;
+- `deficit = max(target_verified_companies - verified_count, 0)`;
+- `TARGET_REACHED` возможен только при `verified_count >= target_verified_companies`;
+- `TARGET_NOT_REACHED` требует `deficit > 0` и документированной причины остановки;
+- `candidates_considered` считает прошедшие dedupe/suppression кандидаты, а не необработанные search hits;
+- target может быть превышен: все прошедшие gate строки допустимо сохранить.
+
+Статусы: `NOT_STARTED`, `IN_PROGRESS`, `TARGET_REACHED`, `TARGET_NOT_REACHED`, `CANCELLED`.
+
+## 25. IterationResult
+
+```text
+IterationResult
+  run_id
+  iteration_index
+  planned_candidates
+  discovered_candidates
+  new_candidates_after_deduplication
+  candidates_considered
+  verified_added
+  verified_total
+  deficit_after_iteration
+  strategies_used[]
+  exhausted_strategies[]
+  stop_reason?
+  status
+  started_at, completed_at
+```
+
+Первая итерация планирует не менее `initial_candidate_target`. Следующая итерация планирует не менее `ceil(deficit × initial_overfetch_ratio)` новых кандидатов и может увеличить пакет по наблюдаемому коэффициенту прохождения gate. Уже рассмотренные company keys не считаются новыми.
+
+Допустимые `stop_reason`: `TARGET_REACHED`, `STRATEGIES_EXHAUSTED`, `STOP_LIMIT_REACHED`, `CAPABILITY_UNAVAILABLE`, `USER_CANCELLED`, `ERROR`. Нулевой прирост не является успехом: при оставшихся стратегиях запускается следующая итерация, иначе run завершается `TARGET_NOT_REACHED`.
+
+## 26. VerificationGateResult
+
+```text
+VerificationGateResult
+  record_id
+  gate_version
+  checks {
+    company
+    website
+    country_language
+    icp
+    segment
+    lpr
+    personal_email
+    evidence
+    personalization
+    qa
+    suppression
+  }
+  eligible_for_target
+  reason_codes[]
+  evaluated_at
+```
+
+Каждый check имеет `PASS`, `FAIL` или `MANUAL_REVIEW`. `eligible_for_target=true` разрешён только если все одиннадцать checks равны `PASS` и `reason_codes` пуст.
+
+Полностью подтверждённая строка одновременно имеет:
+
+1. подтверждённые company identity и website/domain;
+2. подтверждённые country, company language, ICP fit и segment;
+3. актуального основного ЛПР со статусом `LPR_VERIFIED` и evidence;
+4. персональный рабочий email со статусом строго `VERIFIED`;
+5. непустые актуальные evidence IDs и даты для обязательных критических полей;
+6. `Personalization.status=VALID`, основанную на подтверждённом факте;
+7. валидный template и `EmailSequence.qa_status=QA_PASS`;
+8. `SuppressionCheckStatus=CLEAR`;
+9. отсутствие blocking review items и critical run errors.
+
+`LIKELY`, `CATCH_ALL`, `UNKNOWN`, `PROBABLE`, role-based email, `CONFLICT`, `MANUAL_REVIEW` и `INSUFFICIENT_EVIDENCE` всегда дают `eligible_for_target=false`.
+
+Target gate строже текущего send-ready evaluator: S11 должен объединить общие проверки в одном детерминированном evaluator, не ослабляя существующую suppression-защиту.
+
+## 27. Пользовательский export и sidecars
+
+Для `FULL_PIPELINE` основной пользовательский результат — один `target_companies.csv` либо один лист `Целевые компании` при `output.format=XLSX`. В него входят только записи с `eligible_for_target=true`. Русские заголовки определяются фиксированной версией `canonical-columns.json`.
+
+Технические данные остаются отдельными sidecar-файлами:
+
+- `run_metadata.json`;
+- `target_progress.json`;
+- `iteration_results.jsonl`;
+- `verification_report.csv`;
+- `manual_review.csv`;
+- checkpoint.
+
+Sidecars не являются листами пользовательской таблицы. Режим `CSV_AUDIT_AND_CORRECT` сохраняет прежний отдельный контракт `corrected_master.csv`, `verification_report.csv`, `manual_review.csv` и не подменяется target export.
+
+## 28. S09 contract examples
+
+- `examples/synthetic/run-config-defaults.json`;
+- `examples/synthetic/target-progress.json`;
+- `examples/synthetic/iteration-result.json`;
+- `examples/synthetic/verification-gate-pass.json`.
+
+Все примеры синтетические. Ссылки на будущие builtin profile IDs в default config являются контрактом разрешения профиля, а не утверждением о фактах Polza Agency; соответствующие profile assets должны быть подтверждены и добавлены на S10.

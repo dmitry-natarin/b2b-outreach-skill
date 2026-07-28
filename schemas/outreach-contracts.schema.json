@@ -17,6 +17,10 @@
     {"$ref": "#/$defs/AuditFinding"},
     {"$ref": "#/$defs/SuppressionRecord"},
     {"$ref": "#/$defs/RunMetadata"},
+    {"$ref": "#/$defs/RunConfig"},
+    {"$ref": "#/$defs/TargetProgress"},
+    {"$ref": "#/$defs/IterationResult"},
+    {"$ref": "#/$defs/VerificationGateResult"},
     {"$ref": "#/$defs/ManualReviewItem"}
   ],
   "$defs": {
@@ -129,6 +133,177 @@
     "AuditFinding": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["run_id", "record_id", "field", "original_value", "corrected_value", "status", "reason", "evidence_ids", "confidence", "requires_manual_review"], "properties": {"run_id": {"$ref": "#/$defs/id"}, "record_id": {"$ref": "#/$defs/id"}, "field": {"type": "string"}, "original_value": {}, "corrected_value": {}, "status": {"type": "string", "enum": ["CONFIRMED", "CORRECTED", "CONFLICT", "NOT_VERIFIED", "NOT_APPLICABLE"]}, "reason": {"type": "string"}, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "confidence": {"$ref": "#/$defs/confidence"}, "requires_manual_review": {"type": "boolean"}}}]},
     "SuppressionRecord": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["scope", "normalized_value", "reason", "source_id", "effective_from", "expires_at", "status"], "properties": {"scope": {"type": "string", "enum": ["EMAIL", "DOMAIN", "COMPANY", "PERSON"]}, "normalized_value": {"type": "string"}, "reason": {"type": "string"}, "source_id": {"type": "string"}, "effective_from": {"$ref": "#/$defs/timestamp"}, "expires_at": {"type": ["string", "null"], "format": "date-time"}, "status": {"type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED"]}}}]},
     "RunMetadata": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["mode", "dry_run", "started_at", "completed_at", "status", "contract_version", "config_version", "input_files", "output_root", "capabilities", "adapters", "checkpoints", "counts", "errors", "warnings"], "properties": {"mode": {"type": "string"}, "dry_run": {"type": "boolean"}, "started_at": {"$ref": "#/$defs/timestamp"}, "completed_at": {"type": ["string", "null"], "format": "date-time"}, "status": {"type": "string", "enum": ["STARTED", "COMPLETED", "COMPLETED_WITH_REVIEW", "FAILED", "CANCELLED"]}, "contract_version": {"type": "string"}, "config_version": {"type": "string"}, "input_files": {"type": "array", "items": {"type": "object"}}, "output_root": {"type": "string"}, "capabilities": {"type": "array", "items": {"type": "object"}}, "adapters": {"type": "array", "items": {"type": "object"}}, "checkpoints": {"type": "array", "items": {"type": "object"}}, "counts": {"type": "object"}, "errors": {"type": "array", "items": {"type": "object"}}, "warnings": {"type": "array", "items": {"type": "string"}}}}]},
+    "profileSelection": {
+      "type": "object",
+      "required": ["mode", "profile_id", "path"],
+      "properties": {
+        "mode": {"type": "string", "enum": ["UPLOADED", "BUILTIN"]},
+        "profile_id": {"type": ["string", "null"]},
+        "path": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"mode": {"const": "UPLOADED"}}}, "then": {"required": ["path"], "properties": {"path": {"type": "string", "minLength": 1}}}},
+        {"if": {"properties": {"mode": {"const": "BUILTIN"}}}, "then": {"required": ["profile_id"], "properties": {"profile_id": {"type": "string", "minLength": 3}}}}
+      ],
+      "additionalProperties": false
+    },
+    "RunConfig": {
+      "type": "object",
+      "required": ["schema_version", "id", "mode", "target_verified_companies", "initial_overfetch_ratio", "country", "company_language", "email_language", "report_language", "segments", "sources", "icp", "offer", "input_csv", "suppression_list", "templates", "stop_limits", "output", "dry_run"],
+      "properties": {
+        "schema_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.-]+)?$"},
+        "id": {"$ref": "#/$defs/id"},
+        "mode": {"type": "string", "enum": ["FULL_PIPELINE", "CSV_AUDIT_AND_CORRECT", "COMPANIES_DISCOVER", "COMPANIES_DEDUPLICATE", "CONTACTS_ENRICH", "PERSONALIZATION_GENERATE", "SEQUENCE_GENERATE", "DRY_RUN"], "default": "FULL_PIPELINE"},
+        "target_verified_companies": {"type": "integer", "minimum": 1, "default": 50},
+        "initial_overfetch_ratio": {"type": "number", "minimum": 1, "default": 1.2},
+        "country": {"type": "string", "pattern": "^[A-Z]{2}$", "default": "RU"},
+        "company_language": {"type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$", "default": "ru"},
+        "email_language": {"type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$", "default": "ru"},
+        "report_language": {"type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$", "default": "ru"},
+        "segments": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "sources": {
+          "type": "object",
+          "required": ["mode", "adapter_ids"],
+          "properties": {
+            "mode": {"type": "string", "enum": ["AUTOMATIC", "EXPLICIT"], "default": "AUTOMATIC"},
+            "adapter_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+          },
+          "additionalProperties": false
+        },
+        "icp": {"$ref": "#/$defs/profileSelection"},
+        "offer": {"$ref": "#/$defs/profileSelection"},
+        "input_csv": {"type": ["string", "null"]},
+        "suppression_list": {"type": ["string", "null"]},
+        "templates": {
+          "type": "object",
+          "required": ["mode", "template_id", "path"],
+          "properties": {
+            "mode": {"type": "string", "enum": ["STANDARD", "UPLOADED", "CUSTOM"], "default": "STANDARD"},
+            "template_id": {"type": ["string", "null"]},
+            "path": {"type": ["string", "null"]}
+          },
+          "allOf": [
+            {"if": {"properties": {"mode": {"enum": ["UPLOADED", "CUSTOM"]}}}, "then": {"required": ["path"], "properties": {"path": {"type": "string", "minLength": 1}}}}
+          ],
+          "additionalProperties": false
+        },
+        "stop_limits": {
+          "type": "object",
+          "required": ["max_iterations", "max_candidates_considered", "max_source_calls"],
+          "properties": {
+            "max_iterations": {"type": ["integer", "null"], "minimum": 1},
+            "max_candidates_considered": {"type": ["integer", "null"], "minimum": 1},
+            "max_source_calls": {"type": ["integer", "null"], "minimum": 1}
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "required": ["root", "format"],
+          "properties": {
+            "root": {"type": "string", "minLength": 1},
+            "format": {"type": "string", "enum": ["CSV", "XLSX"], "default": "CSV"}
+          },
+          "additionalProperties": false
+        },
+        "dry_run": {"type": "boolean", "default": false}
+      },
+      "additionalProperties": false
+    },
+    "TargetProgress": {
+      "type": "object",
+      "required": ["run_id", "target_verified_companies", "initial_candidate_target", "verified_count", "deficit", "candidates_considered", "iterations_completed", "status", "updated_at"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/id"},
+        "target_verified_companies": {"type": "integer", "minimum": 1},
+        "initial_candidate_target": {"type": "integer", "minimum": 1},
+        "verified_count": {"type": "integer", "minimum": 0},
+        "deficit": {"type": "integer", "minimum": 0},
+        "candidates_considered": {"type": "integer", "minimum": 0},
+        "iterations_completed": {"type": "integer", "minimum": 0},
+        "status": {"type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "TARGET_REACHED", "TARGET_NOT_REACHED", "CANCELLED"]},
+        "updated_at": {"$ref": "#/$defs/timestamp"}
+      },
+      "additionalProperties": false
+    },
+    "IterationResult": {
+      "type": "object",
+      "required": ["run_id", "iteration_index", "planned_candidates", "discovered_candidates", "new_candidates_after_deduplication", "candidates_considered", "verified_added", "verified_total", "deficit_after_iteration", "strategies_used", "exhausted_strategies", "stop_reason", "status", "started_at", "completed_at"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/id"},
+        "iteration_index": {"type": "integer", "minimum": 1},
+        "planned_candidates": {"type": "integer", "minimum": 1},
+        "discovered_candidates": {"type": "integer", "minimum": 0},
+        "new_candidates_after_deduplication": {"type": "integer", "minimum": 0},
+        "candidates_considered": {"type": "integer", "minimum": 0},
+        "verified_added": {"type": "integer", "minimum": 0},
+        "verified_total": {"type": "integer", "minimum": 0},
+        "deficit_after_iteration": {"type": "integer", "minimum": 0},
+        "strategies_used": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "exhausted_strategies": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "stop_reason": {"type": ["string", "null"], "enum": [null, "TARGET_REACHED", "STRATEGIES_EXHAUSTED", "STOP_LIMIT_REACHED", "CAPABILITY_UNAVAILABLE", "USER_CANCELLED", "ERROR"]},
+        "status": {"type": "string", "enum": ["COMPLETED", "COMPLETED_NO_PROGRESS", "FAILED", "CANCELLED"]},
+        "started_at": {"$ref": "#/$defs/timestamp"},
+        "completed_at": {"$ref": "#/$defs/timestamp"}
+      },
+      "additionalProperties": false
+    },
+    "verificationGateChecks": {
+      "type": "object",
+      "required": ["company", "website", "country_language", "icp", "segment", "lpr", "personal_email", "evidence", "personalization", "qa", "suppression"],
+      "properties": {
+        "company": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "website": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "country_language": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "icp": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "segment": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "lpr": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "personal_email": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "evidence": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "personalization": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "qa": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]},
+        "suppression": {"type": "string", "enum": ["PASS", "FAIL", "MANUAL_REVIEW"]}
+      },
+      "additionalProperties": false
+    },
+    "VerificationGateResult": {
+      "type": "object",
+      "required": ["record_id", "gate_version", "checks", "eligible_for_target", "reason_codes", "evaluated_at"],
+      "properties": {
+        "record_id": {"$ref": "#/$defs/id"},
+        "gate_version": {"type": "string", "minLength": 1},
+        "checks": {"$ref": "#/$defs/verificationGateChecks"},
+        "eligible_for_target": {"type": "boolean"},
+        "reason_codes": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "evaluated_at": {"$ref": "#/$defs/timestamp"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"eligible_for_target": {"const": true}}},
+          "then": {
+            "properties": {
+              "checks": {
+                "properties": {
+                  "company": {"const": "PASS"},
+                  "website": {"const": "PASS"},
+                  "country_language": {"const": "PASS"},
+                  "icp": {"const": "PASS"},
+                  "segment": {"const": "PASS"},
+                  "lpr": {"const": "PASS"},
+                  "personal_email": {"const": "PASS"},
+                  "evidence": {"const": "PASS"},
+                  "personalization": {"const": "PASS"},
+                  "qa": {"const": "PASS"},
+                  "suppression": {"const": "PASS"}
+                }
+              },
+              "reason_codes": {"maxItems": 0}
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
     "ManualReviewItem": {"allOf": [{"$ref": "#/$defs/base"}, {"type": "object", "required": ["run_id", "record_id", "entity_type", "entity_id", "field_path", "reason_code", "severity", "summary", "candidate_values", "evidence_ids", "blocking", "resolution", "status"], "properties": {"run_id": {"$ref": "#/$defs/id"}, "record_id": {"type": ["string", "null"]}, "entity_type": {"type": "string"}, "entity_id": {"$ref": "#/$defs/id"}, "field_path": {"type": ["string", "null"]}, "reason_code": {"type": "string"}, "severity": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}, "summary": {"type": "string"}, "candidate_values": {"type": "array"}, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "blocking": {"type": "boolean"}, "resolution": {"type": ["string", "null"]}, "status": {"type": "string", "enum": ["OPEN", "RESOLVED", "WAIVED", "OBSOLETE"]}}, "additionalProperties": false}]}
   }
 }

@@ -1,0 +1,20 @@
+{
+  "record_id": "record-synthetic-001",
+  "gate_version": "target-gate-1",
+  "checks": {
+    "company": "PASS",
+    "website": "PASS",
+    "country_language": "PASS",
+    "icp": "PASS",
+    "segment": "PASS",
+    "lpr": "PASS",
+    "personal_email": "PASS",
+    "evidence": "PASS",
+    "personalization": "PASS",
+    "qa": "PASS",
+    "suppression": "PASS"
+  },
+  "eligible_for_target": true,
+  "reason_codes": [],
+  "evaluated_at": "2026-07-29T00:00:00Z"
+}

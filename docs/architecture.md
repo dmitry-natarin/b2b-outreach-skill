@@ -369,3 +369,79 @@ b2b-outreach-skill/
 - Catch-all не позволяет подтвердить конкретный mailbox.
 - Plugin manifest и публичная публикация не входят в первую версию.
 - Реальная отправка отсутствует.
+
+## 16. Delta-аудит S09
+
+### 16.1 Фактический baseline
+
+- Текущий `pipeline full` принимает один JSON с `record` и `facts`, обрабатывает одну запись и создаёт `pipeline_report.json`, `outreach_sequences.csv` и `manual_review.csv`.
+- Формального единого intake и runtime-валидатора `RunConfig` нет; `config.example.json` описывает только source/scoring/freshness policy.
+- Target сейчас не является контрактом: нет первоначального `ceil(x × 1.20)`, повторных итераций, `verified_count`, дефицита и `TARGET_NOT_REACHED`.
+- Действующий `SEND_READY` gate безопасен для одной записи, но не проверяет полный набор target-условий: country/language, segment и обязательную полноту evidence.
+- Пользовательского `target_companies.csv` с русскими заголовками нет; существующие CSV являются sequence/audit output.
+- Встроенные нормализованные ICP и оффер Polza Agency в репозитории отсутствуют. До реализации defaults их содержимое нельзя заполнять предположениями; S10 должен использовать подтверждённые материалы либо вернуть `CONFIG_NEEDS_INPUT`.
+- Текущий release ZIP остаётся корректным release предыдущего цикла, но не считается подтверждением требований S09–S13.
+
+### 16.2 Целевая схема компонентов
+
+```text
+agent intake / run-config file
+  -> RunConfig validation and default resolution
+  -> immutable campaign context (country/languages/segments)
+  -> iterative candidate planner
+  -> discover -> deduplicate -> suppress -> enrich -> personalize -> QA
+  -> VerificationGateResult per record
+  -> TargetProgress + IterationResult checkpoint
+  -> target reached?
+       yes -> target_companies.csv
+       no, strategies remain -> next iteration
+       no, exhausted/limited -> TARGET_NOT_REACHED
+  -> technical reports and review remain sidecars
+```
+
+Страна и языки принадлежат `RunConfig` и передаются стадиям как immutable campaign context. Они не записываются обратно в сохранённый ICP без отдельной команды обновления профиля.
+
+### 16.3 Requirement-to-file traceability
+
+| Требование | Текущий компонент | Изменение | Проверка | Этап |
+|---|---|---|---|---|
+| Единый intake одним сообщением | `SKILL.md`, `profiles.py` | `SKILL.md`, `references/workflows.md`, новый `src/outreach_skill/intake.py` | новый `tests/test_intake.py`: один блок, отсутствие повторных вопросов | S10 |
+| Defaults и приоритет загруженных профилей | `config.example.json`, `profiles.py` | новый `src/outreach_skill/run_config.py`, `config.example.json`, подтверждённые `assets/profiles/polza-agency-*.json` | новый `tests/test_run_config.py`: defaults, uploaded-first, invalid profile | S10 |
+| Формальный `RunConfig` и non-interactive CLI | общая schema, `cli.py` | `$defs.RunConfig`, `run_config.py`, `cli.py` | schema examples; CLI config validation до записи/внешних вызовов | S10 |
+| Target `x` и первоначальный запас | отсутствует | `pipeline.py`, новый planner в `src/outreach_skill/targeting.py` | новый `tests/test_target_loop.py`: `x=1`, `x=50`, custom, `ceil(x×1.20)` | S11 |
+| Повторные итерации и честный дефицит | отсутствует | `targeting.py`, `pipeline.py`, `enrichment.py` | второй проход, over-target, exhausted strategies, stop limits | S11 |
+| Строгий target verification gate | `safety.py` проверяет send-ready subset | `safety.py` + `$defs.VerificationGateResult` | каждый gate отдельно; `LIKELY`/`CATCH_ALL`/`PROBABLE`/review исключены | S11 |
+| Один русский пользовательский export | `pipeline.py` пишет sequence CSV | новый `src/outreach_skill/reporting.py`, `canonical-columns.json`, `pipeline.py` | новый `tests/test_reporting.py`: один CSV/лист, русский header, только eligible rows | S12 |
+| Audit outputs остаются отдельными | `csv_audit.py` | сохранить без изменения; отделить от full-pipeline export | регрессия трёх audit-файлов | S12 |
+| Документация и package | `README.md`, `SKILL.md`, builder | обновить runtime docs/refs; allowlist автоматически включает schema/assets/src | doc command tests, package manifest, clean-install | S12–S13 |
+
+### 16.4 Границы этапов
+
+S09 добавляет только формальные schema-контракты, синтетические contract examples, schema tests и эту карту. Реализация intake/defaults относится к S10, target loop/gate — к S11, пользовательский экспорт и полная регрессия — к S12. Новый ZIP выпускается только после S13.
+
+### 16.5 Ручная трассировка новых сценариев
+
+Default run:
+
+1. `run_config` отсутствует, поэтому агент формирует один объединённый intake.
+2. Ответ «использовать значения по умолчанию» разрешается в `run-config-defaults.json`.
+3. Schema, пути, capabilities, ICP, offer и template валидируются до поиска и записи.
+4. При target 50 planner назначает первой итерации минимум `ceil(50 × 1.20) = 60` новых кандидатов после дедупликации.
+5. Каждая строка получает `VerificationGateResult`; только `eligible_for_target=true` увеличивает `verified_count`.
+6. При `verified_count < 50` запускается следующая разрешённая стратегия. Успех возможен только при 50 или более строках.
+
+Пользовательский `x=7`:
+
+1. Первая итерация планирует минимум `ceil(7 × 1.20) = 9` новых кандидатов.
+2. Если gate прошли 5, `deficit=2`; следующая итерация планирует минимум `ceil(2 × 1.20) = 3` новых кандидата.
+3. Если две дополнительные строки прошли gate, статус становится `TARGET_REACHED`.
+4. Если стратегии или разрешённые limits исчерпаны при 6 строках, результат — `TARGET_NOT_REACHED`, `deficit=1`, с причиной остановки; `target_companies.csv` не маскирует дефицит как успешный run.
+
+## 17. Git и release-аудит S09
+
+- `git status --short`: чисто до начала S09.
+- `git ls-files`: build/cache/ZIP/управляющие файлы не отслеживаются.
+- `git log --all --name-only`: `build/`, `__pycache__/`, `*.pyc`, `*.egg-info`, ZIP и управляющие файлы в истории отсутствуют.
+- Текущий ZIP: одна папка `b2b-outreach-skill/`, 36 entries, forbidden entries — 0.
+- SHA-256 текущего ZIP: `aaf99848f908089f6094477af4c2710479f6ba86d2866f150301b34005128ec2`.
+- ZIP предыдущего цикла не заменяется до прохождения S13.

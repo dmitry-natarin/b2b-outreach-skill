@@ -13,11 +13,16 @@ EXAMPLES = {
     "ICP": ROOT / "examples" / "synthetic" / "icp.json",
     "Offer": ROOT / "examples" / "synthetic" / "offer.json",
     "EmailTemplate": ROOT / "examples" / "synthetic" / "template-standard.json",
+    "RunConfig": ROOT / "examples" / "synthetic" / "run-config-defaults.json",
+    "TargetProgress": ROOT / "examples" / "synthetic" / "target-progress.json",
+    "IterationResult": ROOT / "examples" / "synthetic" / "iteration-result.json",
+    "VerificationGateResult": ROOT / "examples" / "synthetic" / "verification-gate-pass.json",
 }
 REQUIRED_DEFINITIONS = {
     "ICP", "Offer", "Company", "Person", "EmailAddress", "Evidence", "Trigger",
     "PersonalizationCandidate", "Personalization", "EmailTemplate", "EmailSequence",
-    "AuditFinding", "SuppressionRecord", "RunMetadata", "ManualReviewItem",
+    "AuditFinding", "SuppressionRecord", "RunMetadata", "RunConfig",
+    "TargetProgress", "IterationResult", "VerificationGateResult", "ManualReviewItem",
 }
 
 
@@ -43,6 +48,16 @@ class SchemaContractTests(unittest.TestCase):
                     "$defs": self.schema["$defs"],
                 }
                 Draft202012Validator(wrapper).validate(example)
+
+    def test_target_gate_rejects_any_failed_check_when_eligible(self) -> None:
+        example = json.loads(EXAMPLES["VerificationGateResult"].read_text(encoding="utf-8"))
+        example["checks"]["personal_email"] = "FAIL"
+        wrapper = {
+            "$schema": self.schema["$schema"],
+            "$ref": "#/$defs/VerificationGateResult",
+            "$defs": self.schema["$defs"],
+        }
+        self.assertFalse(Draft202012Validator(wrapper).is_valid(example))
 
 
 if __name__ == "__main__":
