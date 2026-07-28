@@ -12,6 +12,7 @@ Use this Skill to prepare reviewable outreach records. It produces data and draf
 1. Identify the requested mode: `icp`, `offer`, `companies`, `csv`, `contacts`, `personalization`, `templates`, `sequence`, `pipeline`, or `dry-run`.
 2. Read [references/workflows.md](references/workflows.md) for the selected mode and [references/safety-and-review.md](references/safety-and-review.md) before processing data.
    For CSV audit or deduplication, also read [references/csv-audit.md](references/csv-audit.md).
+   For ICP, offer, personalization, templates, or sequence, also read [references/personalization-and-templates.md](references/personalization-and-templates.md).
 3. Detect available file, Python, web, connector, MCP, and API capabilities. Read [references/source-adapters.md](references/source-adapters.md) before selecting a source.
 4. Use uploaded normalized ICP/offer when valid. Otherwise recover a draft from supplied material or ask only questions that block the mode.
 5. Preserve inputs. Write only to a new approved output folder.
@@ -38,6 +39,7 @@ Use the best available permitted source in this order: user-provided files, auth
 - Canonical CSV columns: [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json).
 - Safe source configuration: [config.example.json](config.example.json).
 - Synthetic ICP and offer examples: [examples/synthetic](examples/synthetic).
+- Personalization and template rules: [references/personalization-and-templates.md](references/personalization-and-templates.md).
 
 Inspect host bridges with `python scripts/runtime/outreach.py capabilities inspect`. The fixture-only `companies discover --mock-source` route demonstrates discovery without a network request; follow [references/source-adapters.md](references/source-adapters.md) for evidence and fallback rules.
 

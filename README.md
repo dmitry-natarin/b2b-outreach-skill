@@ -51,6 +51,20 @@ python scripts/runtime/outreach.py companies discover --query "synthetic SaaS" -
 
 В пустом окружении web search, connector, MCP и API честно отображаются как недоступные. Вторая команда использует только синтетическую локальную фикстуру и не выполняет сетевой запрос; она показывает формат evidence-first discovery.
 
+## Персонализация и цепочка
+
+Перед персонализацией нужен факт с evidence ID, источником и датой. При отсутствии такого факта режим возвращает `INSUFFICIENT_EVIDENCE`. Стандартный шаблон содержит буквальную переменную `{{персонализация}}`, которую runtime не подставляет автоматически.
+
+```text
+python scripts/runtime/outreach.py personalization rank --company-id company_1 --facts facts.json
+python scripts/runtime/outreach.py icp check --input icp-draft.json
+python scripts/runtime/outreach.py offer check --input offer-draft.json
+python scripts/runtime/outreach.py templates validate --input template.json
+python scripts/runtime/outreach.py sequence generate --record record.json --template template.json --personalization personalization.json
+```
+
+Правила ICP/offer, ranking, шаблонов и трёх писем собраны в [references/personalization-and-templates.md](references/personalization-and-templates.md).
+
 ## Безопасная настройка и dry-run
 
 Не сохраняйте ключи, cookies или реальные базы в репозитории. `dry-run` не вызывает sending/write adapters и не меняет внешние системы. Правила evidence, suppression и `SEND_READY` находятся в [references/safety-and-review.md](references/safety-and-review.md).

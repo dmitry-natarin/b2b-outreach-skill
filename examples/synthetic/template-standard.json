@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0-draft",
+  "id": "template-standard-review-1",
+  "created_at": "2026-07-29T00:00:00Z",
+  "updated_at": "2026-07-29T00:00:00Z",
+  "version": 1,
+  "name": "Evidence-backed workflow review",
+  "language": "ru",
+  "allowed_segment_rules": ["*"],
+  "allowed_personalization_types": ["NEWS", "PRODUCT_LAUNCH", "MARKET_EXPANSION", "HIRING_GROWTH", "SALES_GROWTH", "PARTNERSHIP", "TECHNOLOGY", "POSITIONING"],
+  "required_variables": ["{{персонализация}}"],
+  "allowed_claim_ids": [],
+  "status": "VALID",
+  "validation_findings": [],
+  "emails": [
+    {
+      "position": 1,
+      "delay_days": 0,
+      "subject_template": "Идея для {{company_name}}",
+      "body_template": "Здравствуйте, {{lpr_name}}. {{персонализация}} Могу кратко показать формат проверяемого обзора процесса. Подойдёт ответом «да»?",
+      "angle": "observed_fact",
+      "cta_type": "reply",
+      "soft_close": false
+    },
+    {
+      "position": 2,
+      "delay_days": 3,
+      "subject_template": "Короткий пример подхода",
+      "body_template": "Здравствуйте, {{lpr_name}}. Второе сообщение — о том, как фиксировать источники и спорные данные до решения. Отправить короткий чек-лист?",
+      "angle": "method",
+      "cta_type": "checklist",
+      "soft_close": false
+    },
+    {
+      "position": 3,
+      "delay_days": 5,
+      "subject_template": "Закрою тему",
+      "body_template": "Здравствуйте, {{lpr_name}}. Если эта тема сейчас не в приоритете, я закрою диалог. Оставить материалы на будущее?",
+      "angle": "soft_close",
+      "cta_type": "materials",
+      "soft_close": true
+    }
+  ]
+}

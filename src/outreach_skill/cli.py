@@ -10,7 +10,10 @@ from .capabilities import detect_capabilities
 from .csv_audit import CsvAuditError, audit_csv
 from .enrichment import discover_companies
 from .evidence import EvidenceLedger
+from .personalization import collect_candidates, rank_candidates
+from .profiles import prepare_icp, prepare_offer
 from .sources import AdapterReply, MockAdapter, SourceDocument, SourceRegistration, SourceRegistry, SourceRunner, SourceStatus
+from .templates import generate_sequence, validate_template
 
 
 def _audit_command(arguments: argparse.Namespace) -> int:
@@ -71,6 +74,60 @@ def _mock_discovery_command(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _load_json(path: str) -> object:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _template_validate_command(arguments: argparse.Namespace) -> int:
+    try:
+        report = validate_template(dict(_load_json(arguments.input)))
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_TEMPLATE_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps({"status": "VALID" if report.valid else "TEMPLATE_INVALID", "findings": list(report.findings)}, ensure_ascii=False))
+    return 0 if report.valid else 2
+
+
+def _personalization_rank_command(arguments: argparse.Namespace) -> int:
+    try:
+        facts = _load_json(arguments.facts)
+        if not isinstance(facts, list):
+            raise ValueError("Facts input must be a JSON array.")
+        candidates = rank_candidates(collect_candidates(arguments.company_id, facts))
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_PERSONALIZATION_INPUT", "message": str(error)}))
+        return 2
+    if not candidates:
+        print(json.dumps({"status": "INSUFFICIENT_EVIDENCE", "candidates": []}))
+        return 0
+    print(json.dumps({"status": "COMPLETED", "candidates": [candidate.as_dict() for candidate in candidates]}, ensure_ascii=False))
+    return 0
+
+
+def _sequence_generate_command(arguments: argparse.Namespace) -> int:
+    try:
+        record = dict(_load_json(arguments.record))
+        template = dict(_load_json(arguments.template))
+        personalization = dict(_load_json(arguments.personalization))
+        result = generate_sequence(record, template, personalization)
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_SEQUENCE_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result.get("qa_status") == "QA_PASS" else 2
+
+
+def _profile_check_command(arguments: argparse.Namespace) -> int:
+    try:
+        value = dict(_load_json(arguments.input))
+        result = prepare_icp(value) if arguments.profile == "icp" else prepare_offer(value)
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_PROFILE_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps({"status": result.status, "value": result.value, "questions": list(result.questions)}, ensure_ascii=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="outreach-skill", description="Evidence-first B2B outreach runtime")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -78,6 +135,12 @@ def build_parser() -> argparse.ArgumentParser:
     capability_actions = capability_group.add_subparsers(dest="action", required=True)
     inspect_capabilities = capability_actions.add_parser("inspect", help="Report conservative capability detection")
     inspect_capabilities.set_defaults(handler=_capabilities_command)
+    for profile in ("icp", "offer"):
+        profile_group = groups.add_parser(profile, help=f"{profile.upper()} preparation modes")
+        profile_actions = profile_group.add_subparsers(dest="action", required=True)
+        check = profile_actions.add_parser("check", help="Return only critical missing questions for a recovered draft")
+        check.add_argument("--input", required=True)
+        check.set_defaults(handler=_profile_check_command, profile=profile)
     csv_group = groups.add_parser("csv", help="CSV processing modes")
     csv_actions = csv_group.add_subparsers(dest="action", required=True)
     audit = csv_actions.add_parser("audit-and-correct", help="Audit, normalize, deduplicate, and report a CSV")
@@ -92,6 +155,24 @@ def build_parser() -> argparse.ArgumentParser:
     discover.add_argument("--query", required=True)
     discover.add_argument("--mock-source", required=True, help="Local synthetic adapter fixture; never a real web request.")
     discover.set_defaults(handler=_mock_discovery_command)
+    personalization_group = groups.add_parser("personalization", help="Evidence-first personalization modes")
+    personalization_actions = personalization_group.add_subparsers(dest="action", required=True)
+    rank = personalization_actions.add_parser("rank", help="Rank JSON facts that already carry evidence")
+    rank.add_argument("--company-id", required=True)
+    rank.add_argument("--facts", required=True)
+    rank.set_defaults(handler=_personalization_rank_command)
+    templates_group = groups.add_parser("templates", help="Template validation modes")
+    template_actions = templates_group.add_subparsers(dest="action", required=True)
+    validate = template_actions.add_parser("validate", help="Validate a three-email JSON template")
+    validate.add_argument("--input", required=True)
+    validate.set_defaults(handler=_template_validate_command)
+    sequence_group = groups.add_parser("sequence", help="Three-email sequence modes")
+    sequence_actions = sequence_group.add_subparsers(dest="action", required=True)
+    generate = sequence_actions.add_parser("generate", help="Generate a CSV-ready sequence from JSON inputs")
+    generate.add_argument("--record", required=True)
+    generate.add_argument("--template", required=True)
+    generate.add_argument("--personalization", required=True)
+    generate.set_defaults(handler=_sequence_generate_command)
     return parser
 
 

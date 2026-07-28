@@ -17,6 +17,7 @@ REQUIRED_FILES = (
     "references/source-adapters.md",
     "references/safety-and-review.md",
     "references/statuses.md",
+    "references/personalization-and-templates.md",
     "assets/csv-templates/canonical-columns.json",
 )
 

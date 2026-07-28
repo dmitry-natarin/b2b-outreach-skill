@@ -12,6 +12,7 @@ SCHEMA_PATH = ROOT / "schemas" / "outreach-contracts.schema.json"
 EXAMPLES = {
     "ICP": ROOT / "examples" / "synthetic" / "icp.json",
     "Offer": ROOT / "examples" / "synthetic" / "offer.json",
+    "EmailTemplate": ROOT / "examples" / "synthetic" / "template-standard.json",
 }
 REQUIRED_DEFINITIONS = {
     "ICP", "Offer", "Company", "Person", "EmailAddress", "Evidence", "Trigger",
