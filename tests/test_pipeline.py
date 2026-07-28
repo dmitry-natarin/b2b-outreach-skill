@@ -56,6 +56,15 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result.report["counts"]["sequence_rows"], 0)
         self.assertIn("INSUFFICIENT_EVIDENCE", (output / "manual_review.csv").read_text(encoding="utf-8"))
 
+    def test_suppression_gate_never_exports_sequence(self) -> None:
+        config = example_config()
+        config["record"]["suppression_status"] = "MATCHED"
+        self.config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+        output = WORK / "suppressed-output"
+        result = run_full(self.config_path, output, WORK)
+        self.assertEqual(result.report["counts"]["sequence_rows"], 0)
+        self.assertIn("DEDUPE_OR_SUPPRESSION_GATE", (output / "manual_review.csv").read_text(encoding="utf-8"))
+
     def test_output_cannot_escape_approved_root(self) -> None:
         with self.assertRaises(PipelineError) as context:
             run_full(self.config_path, ROOT / "unsafe-output", WORK)

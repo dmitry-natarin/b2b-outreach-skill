@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+import json
 from typing import Callable, Protocol
 
 from .capabilities import CapabilitySnapshot
@@ -112,7 +113,7 @@ class SourceRunner:
         self.max_attempts = max(1, max_attempts)
         self.max_total_cost = max_total_cost
         self.sleeper = sleeper or (lambda _: None)
-        self._cache: dict[tuple[str, str, str], AdapterReply] = {}
+        self._cache: dict[tuple[str, str, str, str], AdapterReply] = {}
         self._calls: dict[str, int] = {}
         self._spent = 0.0
 
@@ -127,7 +128,8 @@ class SourceRunner:
         return last, None
 
     def _call(self, entry: SourceRegistration, adapter: SourceAdapter, operation: str, value: str, context: dict[str, object]) -> AdapterReply:
-        key = (entry.id, operation, value)
+        context_key = json.dumps(context, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
+        key = (entry.id, operation, value, context_key)
         if key in self._cache:
             return self._cache[key]
         if entry.max_calls is not None and self._calls.get(entry.id, 0) >= entry.max_calls:

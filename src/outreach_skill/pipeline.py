@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .personalization import collect_candidates, generate_personalization, rank_candidates
 from .profiles import prepare_icp, prepare_offer
+from .safety import evaluate_send_ready
 from .templates import SEQUENCE_COLUMNS, generate_sequence, standard_template, validate_template
 
 
@@ -117,17 +118,22 @@ def run_full(config_path: Path, output_dir: Path, output_root: Path | None = Non
         review.append({"reason": "OFFER_NEEDS_INPUT", "details": " | ".join(offer.questions)})
     if record.get("dedupe_status") != "UNIQUE" or record.get("suppression_status") != "CLEAR":
         review.append({"reason": "DEDUPE_OR_SUPPRESSION_GATE", "details": "Record is not eligible for enrichment."})
+    eligible = not review
     facts = config.get("facts", []) if isinstance(config.get("facts", []), list) else []
-    ranked = rank_candidates(collect_candidates(str(record.get("record_id", "record")), facts))
+    ranked = rank_candidates(collect_candidates(str(record.get("record_id", "record")), facts)) if eligible else ()
     personalization = generate_personalization(str(record.get("company_name", "")), ranked[0] if ranked else None, offer.value or {})
     if personalization["status"] != "VALID":
         review.append({"reason": "INSUFFICIENT_EVIDENCE", "details": "No eligible evidence-backed personalization."})
-    sequence = generate_sequence(record, template, personalization)
+    sequence = generate_sequence(record, template, personalization) if eligible and personalization["status"] == "VALID" else {"qa_status": "QA_FAIL", "qa_findings": ["PREREQUISITE_GATE_FAILED"]}
     if sequence.get("qa_status") != "QA_PASS":
         review.append({"reason": "SEQUENCE_QA_FAILED", "details": " | ".join(sequence.get("qa_findings", []))})
+    send_ready = evaluate_send_ready(record, personalization_status=str(personalization["status"]),
+                                     template_valid=validate_template(template).valid,
+                                     qa_status=str(sequence.get("qa_status")), blocking_review_items=len(review))
     report = {
         "run_id": run_id, "status": "COMPLETED" if not review else "COMPLETED_WITH_REVIEW", "config_sha256": config_hash,
         "started_at": datetime.now(timezone.utc).isoformat(), "external_actions": [], "sending": "DISABLED",
+        "send_ready_status": send_ready.status, "send_ready_reasons": list(send_ready.reasons),
         "counts": {"review_items": len(review), "sequence_rows": 1 if sequence.get("qa_status") == "QA_PASS" else 0},
         "stages": {"icp": icp.status, "offer": offer.status, "personalization": personalization["status"], "sequence": sequence.get("qa_status")},
     }

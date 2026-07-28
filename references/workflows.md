@@ -27,3 +27,21 @@
 5. Run the central send-ready evaluator only after all prior gates.
 
 `dry-run` never invokes sending or external write adapters. A missing capability is a diagnostic result, not a successful empty search.
+
+## CLI examples
+
+| Mode | Example |
+|---|---|
+| `icp use/create/update` | `python scripts/runtime/outreach.py icp use --input icp.json` |
+| `offer use/create/update` | `python scripts/runtime/outreach.py offer update --input offer.json` |
+| `companies discover` | `python scripts/runtime/outreach.py companies discover --query "synthetic SaaS" --mock-source examples/synthetic/mock-web-source.json` |
+| `companies deduplicate` | `python scripts/runtime/outreach.py companies deduplicate --input input.csv --output outputs/dedupe --suppression suppression.csv` |
+| `csv audit-and-correct` | `python scripts/runtime/outreach.py csv audit-and-correct --input input.csv --output outputs/audit --suppression suppression.csv` |
+| `contacts enrich` | `python scripts/runtime/outreach.py contacts enrich --input company.json` |
+| `personalization collect/rank/generate` | `python scripts/runtime/outreach.py personalization rank --company-id company_1 --facts facts.json` |
+| `templates list/load/create/validate` | `python scripts/runtime/outreach.py templates validate --input template.json` |
+| `sequence generate` | `python scripts/runtime/outreach.py sequence generate --record record.json --template template.json --personalization personalization.json` |
+| `pipeline full` | `python scripts/runtime/outreach.py pipeline full --config pipeline.json --output outputs/run-001 --output-root outputs` |
+| `dry-run` | `python scripts/runtime/outreach.py dry-run --config pipeline.json` |
+
+`contacts enrich` без подключённого host adapter возвращает `NOT_VERIFIED`; это корректный fallback, а не пустой успешный поиск. В режимах `create/update` агентский слой восстанавливает draft из сырого текста, а Python runtime валидирует полученный JSON и возвращает только критические вопросы.

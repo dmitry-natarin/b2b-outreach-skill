@@ -46,6 +46,8 @@ class PersonalizationAndTemplateTests(unittest.TestCase):
         self.assertEqual(stale, ())
         self.assertEqual(generate_personalization("Fixture Co", None, self.offer)["status"], "INSUFFICIENT_EVIDENCE")
         self.assertEqual(generate_personalization("Fixture Co", None, {"solution": {"value": "x", "status": "CONFIRMED"}})["evidence_ids"], [])
+        conflict = collect_candidates("company_1", [{"type": "NEWS", "fact": "conflicting fixture", "evidence_id": "evidence_conflict", "source_id": "fixture", "retrieved_at": "2026-07-28T00:00:00+00:00", "published_at": "2026-07-27T00:00:00+00:00", "specificity": 1, "offer_relevance": 1, "source_reliability": 1, "confidence": 1, "verification_status": "CONFLICTING"}], now=self.now)
+        self.assertEqual(conflict, ())
 
     def test_standard_template_is_valid_and_keeps_literal_variable(self) -> None:
         template = standard_template()
@@ -65,6 +67,9 @@ class PersonalizationAndTemplateTests(unittest.TestCase):
         self.assertFalse(report.valid)
         self.assertIn("EMAIL_1_MISSING_LITERAL_PERSONALIZATION_VARIABLE", report.findings)
         self.assertIn("FOLLOW_UP_REPEATS_EMAIL_1", report.findings)
+        too_long = standard_template()
+        too_long["emails"][0]["body_template"] = PERSONALIZATION_VARIABLE + " слово" * 121
+        self.assertIn("EMAIL_1_OVER_120_WORDS", validate_template(too_long).findings)
 
     def test_sequence_has_exact_contract_and_does_not_render_standard_variable(self) -> None:
         selected = rank_candidates(collect_candidates("company_1", [{"type": "HIRING_GROWTH", "fact": "опубликовала вакансию Revenue Operations", "evidence_id": "evidence_1", "source_id": "fixture", "retrieved_at": "2026-07-28T00:00:00+00:00", "published_at": "2026-07-27T00:00:00+00:00", "specificity": 0.8, "offer_relevance": 0.8, "source_reliability": 0.8, "confidence": 0.8}], now=self.now))[0]

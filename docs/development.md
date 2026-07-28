@@ -27,4 +27,4 @@ python scripts/runtime/outreach.py pipeline full --config pipeline.json --output
 python scripts/dev/build_package.py --output ..\..\work\b2b-outreach-skill-preflight.zip
 ```
 
-В архив входят runtime, формальные схемы, references, безопасные examples и конфигурация. Тесты, `.git`, кэши, служебные инструкции агента, реальные данные и логи исключены.
+В архив входят одна корневая папка `b2b-outreach-skill/`, runtime, формальные схемы, references, безопасные examples, конфигурация и `PACKAGE_MANIFEST.json`. Рядом создаётся `.sha256`. Тесты, dev-документация, `.git`, кэши, служебные инструкции агента, реальные данные и логи исключены.

@@ -36,6 +36,13 @@ class SourceAndEnrichmentTests(unittest.TestCase):
         self.assertEqual(second.status, SourceStatus.SUCCESS)
         self.assertEqual(found.calls, 1)
 
+    def test_cache_keeps_strategy_contexts_independent(self) -> None:
+        adapter = MockAdapter("fixture", "web_search", {"q": AdapterReply(SourceStatus.SUCCESS, (SourceDocument("fixture://one", "fixture", {"company_name": "Fixture"}),))})
+        runner = SourceRunner(registry_with((SourceRegistration("fixture", "web_search"), adapter)))
+        runner.search_waterfall("web_search", "q", {"strategy": "identity"})
+        runner.search_waterfall("web_search", "q", {"strategy": "trigger"})
+        self.assertEqual(adapter.calls, 2)
+
     def test_failure_statuses_do_not_create_facts(self) -> None:
         for status in (SourceStatus.AUTH_REQUIRED, SourceStatus.FORBIDDEN, SourceStatus.NOT_FOUND, SourceStatus.RATE_LIMITED, SourceStatus.TIMEOUT, SourceStatus.QUOTA_EXHAUSTED, SourceStatus.EMPTY):
             adapter = MockAdapter("fixture", "web_search", {"q": AdapterReply(status)})
@@ -95,6 +102,8 @@ class SourceAndEnrichmentTests(unittest.TestCase):
         self.assertEqual(selection["primary"]["full_name"], "First")
         self.assertEqual(len(selection["send_candidates"]), 1)
         self.assertEqual(len(selection["alternates"]), 1)
+        stale = select_lpr([{"full_name": "Old Fixture", "candidate_rank": 1, "current_company_relation_status": "STALE"}])
+        self.assertEqual(stale["status"], "MANUAL_REVIEW")
 
     def test_fit_and_trigger_keep_reasons_and_hard_exclusions(self) -> None:
         scored = score_fit_and_trigger({"industry": "SaaS", "trigger": "hiring"}, {

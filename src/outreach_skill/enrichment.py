@@ -77,8 +77,10 @@ def infer_email_pattern(first_name: str, last_name: str, domain: str) -> dict[st
 
 
 def select_lpr(candidates: list[dict[str, object]], *, allow_multiple_sends: bool = False) -> dict[str, object]:
-    ordered = sorted(candidates, key=lambda item: (int(item.get("candidate_rank", 9999)), str(item.get("full_name", ""))))
+    current = [item for item in candidates if item.get("current_company_relation_status") != "STALE"]
+    ordered = sorted(current, key=lambda item: (int(item.get("candidate_rank", 9999)), str(item.get("full_name", ""))))
     if not ordered:
-        return {"primary": None, "alternates": [], "send_candidates": [], "status": "LPR_NOT_FOUND"}
+        status = "MANUAL_REVIEW" if candidates else "LPR_NOT_FOUND"
+        return {"primary": None, "alternates": [], "send_candidates": [], "status": status}
     primary, alternates = ordered[0], ordered[1:]
     return {"primary": primary, "alternates": alternates, "send_candidates": ordered if allow_multiple_sends else [primary], "status": "LPR_PROBABLE"}

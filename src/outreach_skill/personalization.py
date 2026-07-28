@@ -68,6 +68,8 @@ def collect_candidates(company_id: str, facts: Iterable[dict[str, object]], *, n
         evidence_id = str(fact.get("evidence_id", "")).strip()
         locator = fact.get("source_url") or fact.get("source_id")
         retrieved_at = str(fact.get("retrieved_at", "")).strip()
+        if fact.get("verification_status") in {"CONFLICTING", "INVALID_SOURCE"}:
+            continue
         if kind not in ALLOWED_PERSONALIZATION_TYPES or not text or not evidence_id or not locator or not retrieved_at:
             continue
         scores = _score(fact, now, max_age_days)

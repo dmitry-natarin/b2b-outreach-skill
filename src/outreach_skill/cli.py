@@ -8,13 +8,13 @@ from pathlib import Path
 
 from .capabilities import detect_capabilities
 from .csv_audit import CsvAuditError, audit_csv
-from .enrichment import discover_companies
+from .enrichment import discover_companies, enrich_record
 from .evidence import EvidenceLedger
-from .personalization import collect_candidates, rank_candidates
+from .personalization import collect_candidates, generate_personalization, rank_candidates
 from .profiles import prepare_icp, prepare_offer
 from .pipeline import PipelineError, dry_run, run_full
 from .sources import AdapterReply, MockAdapter, SourceDocument, SourceRegistration, SourceRegistry, SourceRunner, SourceStatus
-from .templates import generate_sequence, validate_template
+from .templates import create_template, generate_sequence, standard_template, validate_template
 
 
 def _audit_command(arguments: argparse.Namespace) -> int:
@@ -79,22 +79,13 @@ def _load_json(path: str) -> object:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def _template_validate_command(arguments: argparse.Namespace) -> int:
-    try:
-        report = validate_template(dict(_load_json(arguments.input)))
-    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
-        print(json.dumps({"status": "FAILED", "code": "INVALID_TEMPLATE_INPUT", "message": str(error)}))
-        return 2
-    print(json.dumps({"status": "VALID" if report.valid else "TEMPLATE_INVALID", "findings": list(report.findings)}, ensure_ascii=False))
-    return 0 if report.valid else 2
-
-
 def _personalization_rank_command(arguments: argparse.Namespace) -> int:
     try:
         facts = _load_json(arguments.facts)
         if not isinstance(facts, list):
             raise ValueError("Facts input must be a JSON array.")
-        candidates = rank_candidates(collect_candidates(arguments.company_id, facts))
+        collected = collect_candidates(arguments.company_id, facts)
+        candidates = collected if arguments.action == "collect" else rank_candidates(collected)
     except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
         print(json.dumps({"status": "FAILED", "code": "INVALID_PERSONALIZATION_INPUT", "message": str(error)}))
         return 2
@@ -102,6 +93,48 @@ def _personalization_rank_command(arguments: argparse.Namespace) -> int:
         print(json.dumps({"status": "INSUFFICIENT_EVIDENCE", "candidates": []}))
         return 0
     print(json.dumps({"status": "COMPLETED", "candidates": [candidate.as_dict() for candidate in candidates]}, ensure_ascii=False))
+    return 0
+
+
+def _personalization_generate_command(arguments: argparse.Namespace) -> int:
+    try:
+        facts = _load_json(arguments.facts)
+        offer = dict(_load_json(arguments.offer))
+        if not isinstance(facts, list):
+            raise ValueError("Facts input must be a JSON array.")
+        ranked = rank_candidates(collect_candidates(arguments.company_id, facts))
+        result = generate_personalization(arguments.company_name, ranked[0] if ranked else None, offer)
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_PERSONALIZATION_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["status"] == "VALID" else 2
+
+
+def _templates_command(arguments: argparse.Namespace) -> int:
+    if arguments.action == "list":
+        template = standard_template()
+        print(json.dumps({"status": "COMPLETED", "templates": [{"id": template["id"], "name": template["name"]}]}, ensure_ascii=False))
+        return 0
+    try:
+        template = dict(_load_json(arguments.input))
+        report = create_template(template)[1] if arguments.action == "create" else validate_template(template)
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_TEMPLATE_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps({"status": "VALID" if report.valid else "TEMPLATE_INVALID", "template": template if report.valid else None, "findings": list(report.findings)}, ensure_ascii=False))
+    return 0 if report.valid else 2
+
+
+def _contacts_enrich_command(arguments: argparse.Namespace) -> int:
+    try:
+        record = dict(_load_json(arguments.input))
+        registry = SourceRegistry(detect_capabilities({}))
+        result = enrich_record(record, SourceRunner(registry), EvidenceLedger())
+    except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
+        print(json.dumps({"status": "FAILED", "code": "INVALID_CONTACT_INPUT", "message": str(error)}))
+        return 2
+    print(json.dumps(result, ensure_ascii=False))
     return 0
 
 
@@ -159,9 +192,10 @@ def build_parser() -> argparse.ArgumentParser:
     for profile in ("icp", "offer"):
         profile_group = groups.add_parser(profile, help=f"{profile.upper()} preparation modes")
         profile_actions = profile_group.add_subparsers(dest="action", required=True)
-        check = profile_actions.add_parser("check", help="Return only critical missing questions for a recovered draft")
-        check.add_argument("--input", required=True)
-        check.set_defaults(handler=_profile_check_command, profile=profile)
+        for action in ("use", "create", "update", "check"):
+            check = profile_actions.add_parser(action, help="Validate a recovered draft and return only critical missing questions")
+            check.add_argument("--input", required=True)
+            check.set_defaults(handler=_profile_check_command, profile=profile)
     csv_group = groups.add_parser("csv", help="CSV processing modes")
     csv_actions = csv_group.add_subparsers(dest="action", required=True)
     audit = csv_actions.add_parser("audit-and-correct", help="Audit, normalize, deduplicate, and report a CSV")
@@ -178,15 +212,30 @@ def build_parser() -> argparse.ArgumentParser:
     discover.set_defaults(handler=_mock_discovery_command)
     personalization_group = groups.add_parser("personalization", help="Evidence-first personalization modes")
     personalization_actions = personalization_group.add_subparsers(dest="action", required=True)
-    rank = personalization_actions.add_parser("rank", help="Rank JSON facts that already carry evidence")
-    rank.add_argument("--company-id", required=True)
-    rank.add_argument("--facts", required=True)
-    rank.set_defaults(handler=_personalization_rank_command)
+    for action in ("collect", "rank"):
+        rank = personalization_actions.add_parser(action, help="Collect or rank JSON facts that already carry evidence")
+        rank.add_argument("--company-id", required=True)
+        rank.add_argument("--facts", required=True)
+        rank.set_defaults(handler=_personalization_rank_command)
+    personalization_generate = personalization_actions.add_parser("generate", help="Generate from ranked evidence and a confirmed offer")
+    personalization_generate.add_argument("--company-id", required=True)
+    personalization_generate.add_argument("--company-name", required=True)
+    personalization_generate.add_argument("--facts", required=True)
+    personalization_generate.add_argument("--offer", required=True)
+    personalization_generate.set_defaults(handler=_personalization_generate_command)
     templates_group = groups.add_parser("templates", help="Template validation modes")
     template_actions = templates_group.add_subparsers(dest="action", required=True)
-    validate = template_actions.add_parser("validate", help="Validate a three-email JSON template")
-    validate.add_argument("--input", required=True)
-    validate.set_defaults(handler=_template_validate_command)
+    list_templates = template_actions.add_parser("list", help="List bundled templates")
+    list_templates.set_defaults(handler=_templates_command)
+    for action in ("load", "create", "validate"):
+        validate = template_actions.add_parser(action, help="Load, create, or validate a three-email JSON template")
+        validate.add_argument("--input", required=True)
+        validate.set_defaults(handler=_templates_command)
+    contacts_group = groups.add_parser("contacts", help="Contact enrichment modes")
+    contact_actions = contacts_group.add_subparsers(dest="action", required=True)
+    contacts_enrich = contact_actions.add_parser("enrich", help="Run safe enrichment gates; unavailable sources stay NOT_VERIFIED")
+    contacts_enrich.add_argument("--input", required=True)
+    contacts_enrich.set_defaults(handler=_contacts_enrich_command)
     sequence_group = groups.add_parser("sequence", help="Three-email sequence modes")
     sequence_actions = sequence_group.add_subparsers(dest="action", required=True)
     generate = sequence_actions.add_parser("generate", help="Generate a CSV-ready sequence from JSON inputs")
