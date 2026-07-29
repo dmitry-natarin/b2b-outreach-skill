@@ -17,7 +17,7 @@ python scripts/runtime/outreach.py dry-run --config pipeline.json
 python scripts/runtime/outreach.py pipeline full --config pipeline.json --output outputs/run-001 --output-root outputs
 ```
 
-`pipeline full` создаёт `pipeline_report.json`, `outreach_sequences.csv`, `manual_review.csv` и checkpoint. Он всегда оставляет отправку выключенной; данные без evidence, dedupe или suppression gate переходят в manual review.
+`pipeline full` с legacy one-record config создаёт `pipeline_report.json`, `outreach_sequences.csv`, `manual_review.csv` и checkpoint. С `RunConfig` он создаёт один пользовательский `target_companies.csv` (UTF-8 BOM) либо `target_companies.xlsx` с единственным листом `Целевые компании`, а также отдельные target/iteration/gate checkpoints и `manual_review.csv`. Отправка всегда выключена.
 
 ## Переносимый ZIP
 

@@ -25,5 +25,21 @@
     "email_3_subject",
     "email_3_body",
     "qa_status"
+  ],
+  "target_export_columns_ru": [
+    {"key": "record_id", "label": "Идентификатор записи"},
+    {"key": "company_name", "label": "Компания"},
+    {"key": "website", "label": "Сайт"},
+    {"key": "country", "label": "Страна"},
+    {"key": "segment", "label": "Сегмент"},
+    {"key": "lpr_name", "label": "ЛПР"},
+    {"key": "lpr_title", "label": "Должность ЛПР"},
+    {"key": "email", "label": "Рабочий email"},
+    {"key": "email_status", "label": "Статус email"},
+    {"key": "personalization", "label": "Персонализация"},
+    {"key": "qa_status", "label": "Статус QA"},
+    {"key": "evidence_ids", "label": "Доказательства"},
+    {"key": "verification_status", "label": "Статус проверки"},
+    {"key": "send_ready_status", "label": "Готовность к отправке"}
   ]
 }

@@ -822,7 +822,7 @@ output.format = CSV
 
 Поля country/language являются параметрами запуска. Их изменение не создаёт новую версию ICP и не мутирует профиль.
 
-S10 runtime реализует `run-config defaults`, `run-config intake`, `run-config validate --config` и `dry-run --config`. Validation выполняется до output/external actions; `pipeline full` с новым config пока останавливается с `TARGET_LOOP_NOT_IMPLEMENTED` до S11, а legacy one-record contract остаётся совместимым.
+S10 runtime реализовал `run-config defaults`, `run-config intake`, `run-config validate --config` и `dry-run --config`. Validation выполняется до output/external actions. S11 реализовал `pipeline full` с `RunConfig` как target loop; legacy one-record contract остаётся совместимым.
 
 ## 24. TargetProgress
 
@@ -919,6 +919,8 @@ Target gate строже текущего send-ready evaluator: S11 должен
 ## 27. Пользовательский export и sidecars
 
 Для `FULL_PIPELINE` основной пользовательский результат — один `target_companies.csv` либо один лист `Целевые компании` при `output.format=XLSX`. В него входят только записи с `eligible_for_target=true`. Русские заголовки определяются фиксированной версией `canonical-columns.json`.
+
+CSV кодируется как UTF-8 BOM для Excel и Google Sheets. XLSX содержит ровно один worksheet `Целевые компании`; титульные, summary, поясняющие и технические листы запрещены. Порядок колонок: идентификатор записи, компания, сайт, страна, сегмент, ЛПР, должность ЛПР, рабочий email, статус email, персонализация, статус QA, доказательства, статус проверки, готовность к отправке.
 
 Технические данные остаются отдельными sidecar-файлами:
 

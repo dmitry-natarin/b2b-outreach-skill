@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .personalization import collect_candidates, generate_personalization, rank_candidates
 from .profiles import prepare_icp, prepare_offer
+from .reporting import write_target_export
 from .run_config import RunConfigError, looks_like_run_config, resolve_run_config
 from .safety import evaluate_send_ready, evaluate_target_gate
 from .templates import SEQUENCE_COLUMNS, generate_sequence, standard_template, validate_template
@@ -150,6 +151,7 @@ def _run_target_loop(config_path: Path, output_dir: Path, output_root: Path | No
     progress_path = target / "target_progress.json"
     iterations_path = target / "iteration_results.jsonl"
     gates_path = target / "verification_gate_results.jsonl"
+    accepted_path = target / "verified_target_records.jsonl"
     review_path = target / "manual_review.csv"
     if checkpoint_path.is_file():
         saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
@@ -173,6 +175,7 @@ def _run_target_loop(config_path: Path, output_dir: Path, output_root: Path | No
     first_target = _target_batch_size(campaign_target, ratio)
     seen: set[str] = set()
     accepted: list[str] = []
+    accepted_records: list[dict[str, object]] = []
     gates: list[dict[str, object]] = []
     iterations: list[dict[str, object]] = []
     review_rows: list[dict[str, str]] = []
@@ -216,6 +219,7 @@ def _run_target_loop(config_path: Path, output_dir: Path, output_root: Path | No
             candidates_considered += 1
             if gate.eligible_for_target:
                 accepted.append(gate.record_id)
+                accepted_records.append(record)
                 verified_added += 1
             else:
                 review_rows.extend(_target_review_rows(record, gate.reason_codes))
@@ -235,6 +239,7 @@ def _run_target_loop(config_path: Path, output_dir: Path, output_root: Path | No
         })
         _atomic_write(iterations_path, _jsonl_text(iterations))
         _atomic_write(gates_path, _jsonl_text(gates))
+        _atomic_write(accepted_path, _jsonl_text(accepted_records))
         _atomic_write(checkpoint_path, json.dumps({"run_id": run_id, "config_sha256": config_hash, "iterations_completed": batch_index}, sort_keys=True) + "\n")
         if deficit == 0:
             stop_reason = "TARGET_REACHED"
@@ -259,6 +264,8 @@ def _run_target_loop(config_path: Path, output_dir: Path, output_root: Path | No
         "rejected_count": candidates_considered - len(accepted) - len(review_rows), "manual_review_count": len(review_rows)},
         "stop_reason": stop_reason, "reasons": [] if not deficit else [stop_reason],
     }
+    export = write_target_export(target, accepted_records, str(resolved_config["output"]["format"]))
+    report["user_export"] = export.name
     _atomic_write(progress_path, json.dumps(progress, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     _atomic_write(review_path, _review_csv_text(review_rows))
     _atomic_write(report_path, json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")

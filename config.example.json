@@ -33,6 +33,7 @@
     "report_language": "ru",
     "source_mode": "AUTOMATIC",
     "template_mode": "STANDARD",
+    "user_export": "target_companies.csv (UTF-8 BOM) or target_companies.xlsx with one sheet 'Целевые компании'",
     "builtin_icp_id": "icp-polza-agency-default",
     "builtin_offer_id": "offer-polza-agency-default"
   }

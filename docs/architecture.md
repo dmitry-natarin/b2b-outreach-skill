@@ -444,6 +444,12 @@ Default run:
 - `safety.evaluate_target_gate` — едиственная функция, увеличивающая verified count. Она требует 11 `PASS` и исключает role email и все неопределённые/конфликтные статусы email.
 - Runtime сохраняет `target_progress.json`, `iteration_results.jsonl`, `verification_gate_results.jsonl`, `manual_review.csv` и `pipeline_report.json`. При нехватке кандидатов или возможностей он возвращает `TARGET_NOT_REACHED` с точным дефицитом, а не успешный статус.
 
+### 16.7 Реализация S12
+
+- `reporting.py` формирует один user-facing export из записей, прошедших `VerificationGateResult`. Внутренние key/status не попадают в заголовки: их заменяет фиксированный русскоязычный контракт `target_export_columns_ru`.
+- `CSV` записывается с UTF-8 BOM. Для `XLSX` создаётся ровно один worksheet `Целевые компании` с закреплённой шапкой; sidecars и manual-review не становятся листами.
+- Технические JSON/JSONL/checkpoint и `verified_target_records.jsonl` сохраняются только для resume и трассировки и не смешиваются с пользовательским файлом.
+
 ## 17. Git и release-аудит S09
 
 - `git status --short`: чисто до начала S09.

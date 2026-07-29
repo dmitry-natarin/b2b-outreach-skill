@@ -37,6 +37,7 @@ For `FULL_PIPELINE`, target means fully verified records, not discovered candida
 - Mark unsupported or conflicting data as `MANUAL_REVIEW`, `NOT_VERIFIED`, or `INSUFFICIENT_EVIDENCE`.
 - Do not mark a calculated email pattern as `VERIFIED`.
 - Keep `CATCH_ALL`, `UNKNOWN`, and conflicts; do not silently discard them.
+- For a completed `FULL_PIPELINE`, write exactly one user export: `target_companies.csv` as UTF-8 BOM, or `target_companies.xlsx` with only the `Целевые компании` sheet when XLSX is explicitly requested. Use the fixed Russian headers in `assets/csv-templates/canonical-columns.json`; never include manual-review or technical rows.
 - Generate exactly three emails: day 0, +3 days, +5 days. Keep each body at 120 words or fewer.
 - Include the literal variable `{{персонализация}}` in Email 1 before rendering.
 - Do not make a record `SEND_READY` unless every gate in `references/safety-and-review.md` passes.

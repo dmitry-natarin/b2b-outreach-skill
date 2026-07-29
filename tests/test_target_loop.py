@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import unittest
+import zipfile
 
 from outreach_skill.pipeline import run_full
 from outreach_skill.run_config import default_run_config
@@ -17,6 +18,8 @@ WORK = ROOT.parents[1] / "work" / "target-loop-tests"
 def candidate(number: int, **changes: object) -> dict[str, object]:
     value: dict[str, object] = {
         "record_id": f"candidate-{number}", "company_id": f"company-{number}", "domain": f"company-{number}.example.test",
+        "company_name": f"Компания {number}", "website": f"https://company-{number}.example.test", "lpr_name": f"ЛПР {number}",
+        "lpr_title": "Коммерческий директор", "email": f"person{number}@company-{number}.example.test", "personalization": "Подтверждённый факт.",
         "company_status": "CONFIRMED", "website_status": "CONFIRMED", "country": "RU", "company_language": "ru",
         "icp_status": "CONFIRMED", "segment": "B2B SaaS", "lpr_status": "LPR_VERIFIED",
         "email_status": "VERIFIED", "email_type": "PERSONAL_BUSINESS", "evidence_status": "CONFIRMED",
@@ -62,6 +65,12 @@ class TargetLoopTests(unittest.TestCase):
         self.assertEqual(result.report["target_progress"]["initial_candidate_target"], 60)
         self.assertEqual(result.report["target_progress"]["verified_count"], 60)
         self.assertTrue((output / "verification_gate_results.jsonl").is_file())
+        target_csv = output / "target_companies.csv"
+        self.assertTrue(target_csv.is_file())
+        content = target_csv.read_bytes()
+        self.assertTrue(content.startswith(b"\xef\xbb\xbf"))
+        self.assertIn("Компания", content.decode("utf-8-sig").splitlines()[0])
+        self.assertEqual(len(content.decode("utf-8-sig").splitlines()) - 1, 60)
 
     def test_low_yield_uses_second_larger_iteration(self) -> None:
         first = [candidate(1)] + [candidate(index, email_status="UNKNOWN") for index in range(2, 5)]
@@ -89,6 +98,19 @@ class TargetLoopTests(unittest.TestCase):
         self.assertTrue(second.resumed)
         self.assertEqual(first.report["target_progress"]["verified_count"], second.report["target_progress"]["verified_count"])
         self.assertEqual(len((output / "iteration_results.jsonl").read_text(encoding="utf-8").splitlines()), 1)
+
+    def test_xlsx_has_only_one_russian_target_sheet(self) -> None:
+        config = campaign(1, [[candidate(1)]])
+        config["output"] = {"root": "./outputs", "format": "XLSX"}
+        result, output, _ = self.run_campaign("xlsx", config)
+        target_xlsx = output / "target_companies.xlsx"
+        self.assertEqual(result.report["user_export"], target_xlsx.name)
+        with zipfile.ZipFile(target_xlsx) as archive:
+            workbook = archive.read("xl/workbook.xml").decode("utf-8")
+            sheet = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        self.assertIn('name="Целевые компании"', workbook)
+        self.assertEqual(workbook.count("<sheet "), 1)
+        self.assertIn("Компания", sheet)
 
 
 if __name__ == "__main__":

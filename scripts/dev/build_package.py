@@ -19,7 +19,7 @@ EXCLUDED_PARTS = {"__pycache__", ".git", ".pytest_cache"}
 def package_files() -> tuple[Path, ...]:
     files = [ROOT / item for item in ALLOWED_FILES]
     for directory in ALLOWED_DIRS:
-        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file() and path.name != ".gitkeep" and not EXCLUDED_PARTS.intersection(path.parts))
+        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file() and path.name != ".gitkeep" and not EXCLUDED_PARTS.intersection(path.parts) and not any(part.endswith(".egg-info") for part in path.parts))
     return tuple(sorted(files, key=lambda path: path.relative_to(ROOT).as_posix()))
 
 

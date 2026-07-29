@@ -99,6 +99,8 @@ python -m outreach_skill dry-run --config run-config.json
 
 `RunConfig` проверяется до внешних запросов и записи пользовательских результатов. Country и language являются параметрами конкретного запуска и не изменяют сохранённый ICP. Для `FULL_PIPELINE` runtime планирует первый пакет не меньше `ceil(target × 1.20)`, считает только записи, прошедшие все 11 проверок target gate, и при дефиците запускает следующий пакет с учётом наблюдаемого отсева. Уже обнаруженные пакеты передаются через необязательное поле `candidate_batches`; при их исчерпании результат остаётся `TARGET_NOT_REACHED` с точным deficit и sidecar ручной проверки. Legacy contract одной записи сохранён отдельно.
 
+Успешный `FULL_PIPELINE` создаёт один пользовательский файл: `target_companies.csv` в UTF-8 BOM или `target_companies.xlsx`, если в `output.format` явно выбран `XLSX`. В XLSX есть ровно один лист `Целевые компании`. Заголовки и статусы в обоих форматах русскоязычные; непрошедшие gate записи, checkpoints и `manual_review.csv` остаются отдельными техническими файлами.
+
 ## Форматы и тесты
 
 Контракты данных находятся в [schemas/outreach-contracts.schema.json](schemas/outreach-contracts.schema.json); канонические CSV-поля — в [assets/csv-templates/canonical-columns.json](assets/csv-templates/canonical-columns.json). Одна команда тестов приведена выше.

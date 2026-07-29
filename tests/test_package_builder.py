@@ -31,6 +31,7 @@ class PackageBuilderTests(unittest.TestCase):
             self.assertTrue(all(name.startswith("b2b-outreach-skill/") for name in names))
             self.assertNotIn("b2b-outreach-skill/README.md", names)
             self.assertFalse(any("tests/" in name or "scripts/dev/" in name for name in names))
+            self.assertFalse(any(".egg-info/" in name or "__pycache__/" in name for name in names))
             manifest = json.loads(archive.read("b2b-outreach-skill/PACKAGE_MANIFEST.json"))
             listed = {f"b2b-outreach-skill/{item['path']}" for item in manifest["files"]}
             self.assertEqual(listed, set(names) - {"b2b-outreach-skill/PACKAGE_MANIFEST.json"})
