@@ -23,7 +23,8 @@ def candidate(number: int, **changes: object) -> dict[str, object]:
         "company_status": "CONFIRMED", "website_status": "CONFIRMED", "country": "RU", "company_language": "ru",
         "icp_status": "CONFIRMED", "segment": "B2B SaaS", "lpr_status": "LPR_VERIFIED",
         "email_status": "VERIFIED", "email_type": "PERSONAL_BUSINESS", "evidence_status": "CONFIRMED",
-        "evidence_ids": [f"evidence-{number}"], "personalization_status": "VALID", "qa_status": "QA_PASS",
+        "evidence_ids": [f"evidence-{number}"], "evidence_retrieved_at": "2026-07-29T00:00:00Z",
+        "personalization_status": "VALID", "qa_status": "QA_PASS",
         "suppression_status": "CLEAR", "blocking_review_items": 0,
     }
     value.update(changes)
@@ -45,6 +46,12 @@ class TargetGateTests(unittest.TestCase):
             self.assertFalse(result.eligible_for_target, invalid)
         role_email = evaluate_target_gate(candidate(3, email_type="ROLE_BASED"), country="RU", company_language="ru", allowed_segments=("B2B SaaS",))
         self.assertFalse(role_email.eligible_for_target)
+
+    def test_status_flags_cannot_replace_required_values_or_evidence_date(self) -> None:
+        for changes in ({"company_name": "", "company_id": ""}, {"website": "", "domain": ""},
+                        {"lpr_name": ""}, {"email": ""}, {"evidence_retrieved_at": ""}):
+            self.assertFalse(evaluate_target_gate(candidate(9, **changes), country="RU", company_language="ru",
+                                                  allowed_segments=("B2B SaaS",)).eligible_for_target)
 
 
 class TargetLoopTests(unittest.TestCase):

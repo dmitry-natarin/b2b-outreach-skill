@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import re
 
 
 @dataclass(frozen=True)
@@ -49,19 +50,28 @@ def evaluate_target_gate(record: dict[str, object], *, country: str, company_lan
         return "PASS" if pass_when else "FAIL"
 
     evidence = record.get("evidence_ids")
-    evidence_ok = isinstance(evidence, list) and bool(evidence) and all(isinstance(item, str) and item for item in evidence)
+    evidence_date = record.get("evidence_retrieved_at", record.get("retrieved_at"))
+    evidence_ok = (isinstance(evidence, list) and bool(evidence)
+                   and all(isinstance(item, str) and item for item in evidence)
+                   and isinstance(evidence_date, str) and bool(evidence_date.strip()))
     segment = record.get("segment")
     segment_ok = isinstance(segment, str) and bool(segment) and (not allowed_segments or segment in allowed_segments)
     email_status = record.get("email_status")
     email_type = record.get("email_type", record.get("address_type"))
+    company_identity = record.get("company_name", record.get("company_id"))
+    website = record.get("website", record.get("domain"))
+    lpr_name = record.get("lpr_name", record.get("person_name"))
+    lpr_title = record.get("lpr_title", record.get("title"))
+    email = record.get("email", record.get("email_address"))
+    email_ok = isinstance(email, str) and bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
     checks = {
-        "company": status(record.get("company_status"), pass_when=record.get("company_status") == "CONFIRMED"),
-        "website": status(record.get("website_status", record.get("domain_status")), pass_when=record.get("website_status", record.get("domain_status")) == "CONFIRMED"),
+        "company": status(record.get("company_status"), pass_when=record.get("company_status") == "CONFIRMED" and isinstance(company_identity, str) and bool(company_identity.strip())),
+        "website": status(record.get("website_status", record.get("domain_status")), pass_when=record.get("website_status", record.get("domain_status")) == "CONFIRMED" and isinstance(website, str) and bool(website.strip())),
         "country_language": status(record.get("country"), pass_when=record.get("country") == country and record.get("company_language") == company_language),
         "icp": status(record.get("icp_status", record.get("qualification_status")), pass_when=record.get("icp_status", record.get("qualification_status")) in {"CONFIRMED", "QUALIFIED"}),
         "segment": status(segment, pass_when=segment_ok),
-        "lpr": status(record.get("lpr_status"), pass_when=record.get("lpr_status") == "LPR_VERIFIED"),
-        "personal_email": status(email_status, pass_when=email_status == "VERIFIED" and email_type == "PERSONAL_BUSINESS", manual_when=isinstance(email_status, str) and email_status in _UNSAFE_EMAIL_VALUES and email_status in _MANUAL_VALUES),
+        "lpr": status(record.get("lpr_status"), pass_when=record.get("lpr_status") == "LPR_VERIFIED" and isinstance(lpr_name, str) and bool(lpr_name.strip()) and isinstance(lpr_title, str) and bool(lpr_title.strip())),
+        "personal_email": status(email_status, pass_when=email_status == "VERIFIED" and email_type == "PERSONAL_BUSINESS" and email_ok, manual_when=isinstance(email_status, str) and email_status in _UNSAFE_EMAIL_VALUES and email_status in _MANUAL_VALUES),
         "evidence": status(record.get("evidence_status"), pass_when=evidence_ok and record.get("evidence_status", "CONFIRMED") == "CONFIRMED"),
         "personalization": status(record.get("personalization_status"), pass_when=record.get("personalization_status") == "VALID"),
         "qa": status(record.get("qa_status"), pass_when=record.get("qa_status") == "QA_PASS"),
